@@ -55,6 +55,15 @@ differential evolution on the closure. The following are numerical results.
 | Add reconstructed pentagons | about 0.942 near $(.42,.67)$ | 0.94877463 at $(.4245,.695)$ | 0.94876523 near $(.424471,.695210)$ |
 
 The first two limiting values reproduce $1-1/\varphi^3$ and $2(\sqrt2-1)$.
+They can also be checked directly. For sides $a\le b\le1$ the best bisector
+score is $\max(2a/(a+b),2b/(1+b))$. At fixed $b$ its infimum occurs as
+$a\downarrow 1-b$. Equating $2(1-b)$ and $2b/(1+b)$ gives $b=1/\varphi$.
+With the quadrilaterals included, the longest-base reflection scores at least
+$2/(1+2b)$ since $1-t\le b$. Equating this with $2b/(1+b)$ gives
+$b=1/\sqrt2$. Both values are approached by flattening with $t=1-b$.
+In the second case the two other altitude feet are exterior for sufficiently
+small height, and the remaining bisector scores are below the crossing value.
+
 The three-family crossover is near $(.451087,.522690)$, close to the reported
 $(.45,.53)$. **I could not reproduce the reported 0.942 tie.** At the printed
 point the bisectors alone give 0.94310295, and the reconstructed rotation gives
@@ -62,6 +71,40 @@ point the bisectors alone give 0.94310295, and the reconstructed rotation gives
 by 0.2 percentage points after taking complements. Rounding, lattice choice, and
 the missing implementation prevent attributing this difference to one cause.
 The certificate for unrestricted packings is a separate calculation.
+
+### Can the illustrated pentagons tie the bisector?
+
+The following reconstruction tests the paper's triangle-trimming description
+at $(.42,.67)$. Use the coordinates of [Section 2.3](proof.md#23-half-angle-rotation-with-explicit-pentagons),
+with the right base vertex as origin. Let the offset $k$ vary, keeping
+$L=1/p+(1+m)k$, $Y=(1-k)/p$ and $z_0=(1-L)/(p-m)$. For the offsets tested
+below, $0<k<z_0<Y$.
+
+Start with the triangle whose coordinate vertices are $(k,0),(L,0),(k,Y)$.
+The rotation and translation in Section 2.3 send these to
+$-k e_2$, $k e_0+Y e_1$ and $(Y-k)e_2$, respectively, since
+$L-Y=(D+1)k$. Thus the second triangle has the single exterior vertex
+$P=-k e_2$ on the extended side in Figure 3. Trimming it against the base
+and making the congruent trim in the first triangle gives the bound
+$x\ge(D+1)k-Dy$. Expanding the slant edge until either copy hits the
+opposite side gives $x\le\min(1-py,L-my)$. The resulting shapes are exactly
+the two pentagons in the formula.
+
+Writing $k_*$ for the optimizing offset in Section 2.3, their coverage is
+
+$$
+ H(k)=H(k_*)-\frac{2}{Db}
+ \left(m+\frac{(1+m)^2}{p-m}\right)(k-k_*)^2.
+$$
+
+Solving for the **actual** bisector score at the printed apex gives two
+feasible offsets, approximately $0.00932011534$ and $0.04479413142$.
+Both produce a tie at $0.94310295$. The maximizing offset lies strictly
+between them at $0.02705712338$. This demonstrates that a tie is geometrically
+possible and that neither tie maximizes this continuous family. The offsets
+were inferred by solving for a tie. The author's sampled offsets are unknown.
+[verify.wls](verify.wls) checks the quadratic identity and the contact
+inequalities for both roots with exact algebraic inputs.
 
 ![The three constructions at the published triangle. Gold shows the uncovered area.](example.png)
 
@@ -118,8 +161,9 @@ These sample enclosures illustrate the limit. Section 4 proves it independently.
   first variation, box bounds and budget behavior. Shapely and SciPy checks use
   floating point. FLINT rationals and the ordered quadratic field in SymPy decide
   the example certificate without floating-point comparisons.
-* The Wolfram script checks 16 algebraic identities and inequalities, including
-  every slope regime for both orientations of the thin limit.
+* The Wolfram script runs 19 algebraic checks, including the pentagon offsets,
+  every slope regime for both orientations of the thin limit, and the
+  derivatives used to characterize minimizing sequences.
 * [Lower.lean](../../VibeMath/Lower.lean) proves the strict scalar comparison for
   the three families. [Reflection.lean](../../VibeMath/Reflection.lean) verifies
   the integrated reflected-overlap bound and the exact quadratic gap identity.

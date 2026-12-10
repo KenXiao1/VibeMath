@@ -32,6 +32,26 @@ check["rotation breakpoints", zero[((1-ell)/(p0-m) /. k->k0) - cc b (1+b)/den] &
   zero[(ell-(cc+1)k /. k->k0) - (1-k0)/p0]];
 check["rotation area and variation", zero[(area /. k->k0) - cc^2 b^2/den] &&
   zero[D[area,k] /. k->k0]];
+curvature = 2 (m+(1+m)^2/(p0-m))/(cc b);
+check["coverage loss at a displaced exterior vertex",
+  zero[4 area/(cc b) - (4 cc b/den - curvature (k-k0)^2)]];
+
+(* Test if a bisector tie at the printed apex is possible and stationary. *)
+paperA = Sqrt[6253]/100;
+paperB = Sqrt[7853]/100;
+paperRules = {b->paperB, cc->Sqrt[((1+paperB)^2-paperA^2)/paperB]};
+bisector = 2 paperA/(paperA+paperB);
+bestOffset = k0 /. paperRules;
+bestRotation = 4 cc b/den /. paperRules;
+distance = Sqrt[(bestRotation-bisector)/(curvature /. paperRules)];
+ties = {bestOffset-distance, bestOffset+distance};
+validOffset[u_] := With[{vals = {u, (1-ell)/(p0-m), (1-k)/p0} /. k->u /. paperRules},
+  TrueQ[0 < vals[[1]] < vals[[2]] < vals[[3]]]];
+check["two feasible nonstationary ties",
+  TrueQ[bestRotation > bisector && distance > 0] && AllTrue[ties, validOffset]];
+Print["offsets for a bisector tie and for maximum rotation coverage  ",
+  N[{ties,bestOffset}, 12]];
+
 check["small side", Resolve[ForAll[b, d < b <= 3/5, 32 d^2 b (d+b) > (1+b)^4], Reals]];
 check["large side", Resolve[ForAll[b, 3/5 <= b <= 17/20,
   100 b (1+2 b+7 b^2/25) > 21 (1+b)^4], Reals]];
@@ -52,3 +72,10 @@ Do[
   check[{"fiber inequality", slope, i},
         Resolve[ForAll[p, Evaluate[regions[[i]]], Evaluate[gap>=0]], Reals]],
   {slope, {(1+Sqrt[2])/2,2/(1+Sqrt[2])}}, {i,1,3}];
+
+heightSide = Sqrt[base^2+heightSquared];
+rotationZ2 = 2 heightSide (base+heightSide)/(1+heightSide)^4;
+check["stability derivatives", FullSimplify[
+  ({D[rotationZ2,base], D[rotationZ2,heightSquared]} /.
+    {base->d, heightSquared->0}) == {8 d (1-d), 3-5 d}/(1+d)^5 &&
+  0 < d < 3/5]];

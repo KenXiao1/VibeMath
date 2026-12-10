@@ -6,8 +6,11 @@
 
 For every nondegenerate triangle the construction gives an optimal pair. The
 proposed sharp infimum of the optimal coverage is $(18-8\sqrt2)/7$, about
-**95.51845%**. No nondegenerate triangle attains it. The limiting triangles have
-vertices $(0,0),(1,0),(1-1/(2\sqrt2-1),h)$ with $h$ tending to zero from above.
+**95.51845%**. No nondegenerate triangle attains it. Put the longest side
+between $(0,0)$ and $(1,0)$ and reflect so the apex $(t,h)$ has $t\le1/2$ and
+$h>0$. Optimal coverage approaches the infimum exactly when the apex approaches
+$(1-1/(2\sqrt2-1),0)$. Section 4.4 bounds the gap above and below by constant
+multiples of the horizontal distance to this point plus $h^2$.
 
 For the example in Nandakumar's paper, the angle-bisector glide covers exactly
 $4/(3+\sqrt{7853/6253})$ of the triangle. The [exact certificate](research/mo352563/paper_exact.py)

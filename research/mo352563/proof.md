@@ -26,6 +26,8 @@ $$
 $$
 
 Thus the supremal waste is $(8\sqrt2-11)/7$, about $4.48155\%$.
+Section 4.4 characterizes *all* sequences approaching this bound and gives the
+order of the coverage gap in terms of the apex coordinates.
 In particular the second existential quantifier in the
 [LeftToSolve statement](https://github.com/lefttosolve2/open-math-agents/blob/55c791c2ece3f6cb9f68cc196e88a9569b7d6ed6/statements/mo-352563.lean)
 would fail. The proof of the sharp constant in Sections 2–4 is independent of the
@@ -496,6 +498,65 @@ width $\delta$ and sections of length at most the diameter of the unit square.
 Both maps preserve area. By the triangular-map bound, $4|C'|\le K$,
 also valid if the trimming left zero area. Thus
 $F(T_h)=4|C_h|\le K+16\sqrt2\,\delta$ as asserted.
+
+### 4.4. Which sequences approach the bound?
+
+Use the longest-side normalization of Section 2 and put $t_0=1-d$.
+Write $T(t,h)$ for the normalized triangle. Then
+
+$$
+ F(T(t_n,h_n))\longrightarrow K
+ \quad\Longleftrightarrow\quad
+ (t_n,h_n)\longrightarrow(t_0,0).
+$$
+
+In fact there are absolute constants $c,C>0$ such that for every normalized shape
+
+$$
+ c\bigl(|t-t_0|+h^2\bigr)
+ \le F(T(t,h))-K
+ \le C\bigl(|t-t_0|+h^2\bigr).
+$$
+
+For the upper bound put $\Delta=t-t_0$ and $\lambda=1+|\Delta|$. We have
+
+$$
+ T(t,h)\subseteq (\min(0,\Delta),0)+\lambda T(t_0,h).
+$$
+
+Indeed the base is contained, and at height $h$ the larger triangle spans
+$[t_0+\min(0,\Delta),t_0+\max(0,\Delta)]$. The maximum **covered area**
+is monotone under inclusion. The area ratio of the two triangles is $\lambda^2$,
+so Section 4.3 gives $F(T(t,h))\le\lambda^2(K+2000\sqrt2\,h^2)$.
+Since $|\Delta|\le 1/2$, this proves the upper estimate.
+
+For the lower bound let $M$ be the maximum of the four scores in Section 2,
+namely $P$, the two glides, and $H$. They extend continuously to the compact
+closure of normalized shape space since $b\ge 1/2$. If $M\le K$ anywhere
+on this closure, the reflection and glides give $b\ge 1-t\ge d$,
+$b\le1/(4d-1)$ and $a\le b/(4d-1)$. For $b>d$ the same two comparisons
+in Section 2.4 give $H>K$, a contradiction. Hence $b=1-t=d$ and $h=0$.
+At this point $P=H=K$ and both glide scores are smaller. Consequently
+$(M-K)/(|\Delta|+h^2)$ has a positive minimum outside any small open
+neighborhood of $(t_0,0)$.
+
+Locally use $B=1-t$ and $w=h^2$. Then $b=\sqrt{B^2+w}$ and
+$Z=z^2=2b(B+b)/(1+b)^4$. At $(B,w)=(d,0)$,
+
+$$
+ \partial_B Z=\frac{8d(1-d)}{(1+d)^5}>0,\qquad
+ \partial_w Z=\frac{3-5d}{(1+d)^5}>0 .
+$$
+
+The score $H=4\sqrt Z/(1+2\sqrt Z)$ has positive derivative in $Z$ there,
+and $P$ has positive derivative in $t$. In a sufficiently small rectangle,
+bound $\partial_B H,\partial_w H,P'(t)$ between $m>0$ and $L<\infty$.
+For $\Delta\le0$ the mean value theorem gives $H-K\ge m(|\Delta|+w)$.
+For $\Delta\ge0$ it gives $P-K\ge m\Delta$ and $H-K\ge mw-L\Delta$.
+Thus $M-K\ge m\Delta$ and, taking a weighted average of the last two
+bounds with weights $L,m$, also $M-K\ge m^2w/(L+m)$.
+This proves the local lower bound. Since $F\ge M$, the estimates and the
+characterization follow.
 
 ## 5. An exact check on the published example
 
