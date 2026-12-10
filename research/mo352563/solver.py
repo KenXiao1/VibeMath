@@ -15,6 +15,8 @@ from flint import fmpq as Q
 
 
 def rational(value):
+    if isinstance(value, Q):
+        return value
     f = Fraction(value)
     return Q(f.numerator, f.denominator)
 
@@ -204,24 +206,37 @@ def bern(v):
     return a, 2*b - (a+c)/2, c
 
 
-def enclosure(tri, box):
+def enclosure(tri, box, *, choose_axis=False):
     """Rational lower witness and global upper bound over the entire box."""
     chart, s0, s1, q0, q1 = box
     ss = s0, (s0+s1)/2, s1
     qq = q0, (q0+q1)/2, q1
     witness, contacts = fixed(tri, chart, ss[1], qq[1])
     den = bern(tuple(1 + q*q for q in qq))
+    # The two individual fitting constraints alone also give a bound, uniform
+    # over all separators. Use weights (1/2, 1/2, 0) and the same frozen contacts.
+    fit = []
     rows = []
     for s in ss:
         vals = []
         for q in qq:
             m, _ = matrix(tri, chart, s, q, contacts)
             vals.append((1 + q*q) * quad(m, witness.weights))
+            if s == ss[0]:
+                fit.append((1 + q*q) * (m[0][0] + m[0][1]) / 2)
         rows.append(bern(vals))
     bound = min(min(bern(col))/d for col, d in zip(zip(*rows), den))
+    bound = max(bound, min(num/d for num, d in zip(bern(fit), den)))
     upper = Q(1) if bound <= 0 else min(Q(1), 2*area2(tri)/bound)
     if upper < witness.coverage:
         raise ArithmeticError("enclosure excludes its own witness")
+    if choose_axis:
+        # Compare variation in each direction using the same supporting
+        # polynomial. This only affects the search order, never acceptance.
+        coeffs = [tuple(x / d for x in bern(col)) for col, d in zip(zip(*rows), den)]
+        variation_s = max(max(col) - min(col) for col in coeffs)
+        variation_q = max(max(row) - min(row) for row in zip(*coeffs))
+        return witness, upper, variation_q >= variation_s
     return witness, upper
 
 
@@ -237,7 +252,9 @@ def verify(tri, witness):
     i, j = witness.chart.i, witness.chart.j
     z = add(mul(1-witness.s, tri[i]), mul(witness.s, tri[j]))
     edge = sub(z, tri[k])
-    side = lambda x: cross(edge, sub(x, tri[i])) * cross(edge, sub(tri[j], tri[i]))
+    def side(x):
+        return cross(edge, sub(x, tri[i])) * cross(edge, sub(tri[j], tri[i]))
+
     if max(map(side, p)) > min(map(side, q)):
         raise ArithmeticError("missing separator")
     if not (abs(area2(p)) == abs(area2(q)) == witness.coverage * area2(tri) / 2 > 0):
@@ -247,36 +264,50 @@ def verify(tri, witness):
 
 def certify(tri, tolerance=Q(1, 1000), limit=100_000):
     """Best-first subdivision. A budget stop returns the actual bracket."""
+    if len(tri) != 3 or any(len(v) != 2 for v in tri):
+        raise ValueError("need three two-dimensional vertices")
+    tri = tuple((rational(x), rational(y)) for x, y in tri)
+    tolerance = rational(tolerance)
+    if limit < 24:
+        raise ValueError("at least 24 boxes are needed for the initial cover")
     if area2(tri) <= 0 or tolerance <= 0:
         raise ValueError("need a counterclockwise triangle and positive tolerance")
     queue, best, count = [], None, 0
 
     def insert(box):
         nonlocal best, count
-        witness, upper = enclosure(tri, box)
+        witness, upper, split_q = enclosure(tri, box, choose_axis=True)
         count += 1
         if best is None or witness.coverage > best.coverage:
             best = witness
         if upper > best.coverage:
-            heapq.heappush(queue, (-upper, count, box))
+            heapq.heappush(queue, (-upper, count, box, split_q))
 
     for chart in charts():
         # Splitting at zero makes every denominator Bernstein coefficient positive.
         for q0 in (-1, 0):
             insert((chart, Q(0), Q(1), Q(q0), Q(q0+1)))
-    while queue and -queue[0][0] > best.coverage + tolerance and count + 4 <= limit:
-        _, _, (chart, a, b, c, d) = heapq.heappop(queue)
+    # Keep both widths vanishing on any infinite branch, including ties.
+    while queue and -queue[0][0] > best.coverage + tolerance and count + 2 <= limit:
+        _, _, (chart, a, b, c, d), split_q = heapq.heappop(queue)
         s, q = (a+b)/2, (c+d)/2
-        for lo, hi in ((a, s), (s, b)):
-            for left, right in ((c, q), (q, d)):
-                insert((chart, lo, hi, left, right))
+        if (d-c)**2 > 256*(b-a):
+            split_q = True
+        if (b-a)**2 > 256*(d-c):
+            split_q = False
+        if split_q:
+            insert((chart, a, b, c, q))
+            insert((chart, a, b, q, d))
+        else:
+            insert((chart, a, s, c, d))
+            insert((chart, s, b, c, d))
     upper = max(best.coverage, -queue[0][0]) if queue else best.coverage
     verify(tri, best)
     return best, upper, count
 
 
 def triangle(t, h):
-    return ((Q(0), Q(0)), (Q(1), Q(0)), (t, h))
+    return ((Q(0), Q(0)), (Q(1), Q(0)), (rational(t), rational(h)))
 
 
 if __name__ == "__main__":

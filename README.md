@@ -1,13 +1,27 @@
 # VibeMath
 
-## GitHub configuration
+## Two congruent convex pieces in a triangle
 
-To set up your new GitHub repository, follow these steps:
+[Read the proposed solution](research/mo352563/proof.md) · [Check the computations and research status](research/mo352563/verification.md) · [Original question](https://mathoverflow.net/questions/352563)
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+For every nondegenerate triangle the construction gives an optimal pair. The
+proposed sharp infimum of the optimal coverage is $(18-8\sqrt2)/7$, about
+**95.51845%**. No nondegenerate triangle attains it. The limiting triangles have
+vertices $(0,0),(1,0),(1-1/(2\sqrt2-1),h)$ with $h$ tending to zero from above.
 
-After following the steps above, you can remove this section from the README file.
+For the example in Nandakumar's paper, the angle-bisector glide covers exactly
+$4/(3+\sqrt{7853/6253})$ of the triangle. The [exact certificate](research/mo352563/paper_exact.py)
+checks the matching upper bound over all directions.
+
+![Three packings of the example triangle, with uncovered parts in gold](research/mo352563/example.png)
+
+To get a certified bracket and the coordinates of a feasible pair for a unit base
+and apex $(0.42,0.67)$, run
+
+```sh
+uv run --locked python research/mo352563/solver.py .42 .67 --gap 1e-8 --vertices
+```
+
+The general solver uses rational subdivision for the two direction parameters.
+The proof describes a finite exact selection algorithm. The Lean files check
+several parts of the argument. A complete Lean disproof has not been submitted.

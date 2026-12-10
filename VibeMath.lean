@@ -1,4 +1,4 @@
 module
 
-public import VibeMath.Lower
-public import VibeMath.Upper
+public import VibeMath.Fibers
+public import VibeMath.Reflection

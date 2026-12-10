@@ -6,7 +6,7 @@ directions use Q(r), r^2=7853/6253. A zero coefficient is allowed at the peak.
 
 import sympy as sp
 
-from solver import Chart, Q, bern, charts, dot, enclosure, sub, triangle
+from solver import Chart, Q, bern, charts, dot, enclosure, triangle
 
 R2 = Q(7853, 6253)
 FIELD = sp.QQ.algebraic_field(sp.sqrt(sp.Rational(7853, 6253)))

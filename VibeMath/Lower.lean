@@ -44,15 +44,18 @@ lemma small_side (b : ℝ) (lo : d < b) (hi : b ≤ 3 / 5) :
   have hd := d_pos
   have hbound :
       u ^ 3 + (4 * d + 4) * u ^ 2 + (32 * d / 7 + 16 / 7) * u ≤
-      (3 / 50:ℝ) ^ 3 + (4 * (547 / 1000) + 4) * (3 / 50) ^ 2 + (32 * (547 / 1000) / 7 + 16 / 7) * (3 / 50) := by
+      (3 / 50 : ℝ) ^ 3 + (4 * (547 / 1000) + 4) * (3 / 50) ^ 2 +
+        (32 * (547 / 1000) / 7 + 16 / 7) * (3 / 50) := by
     have := d_bounds.2.le
     gcongr
-  have hpos : 0 < 256 * d / 49 - 96 / 49 - (u ^ 3 + (4 * d + 4) * u ^ 2 + (32 * d / 7 + 16 / 7) * u) := by
+  have hpos :
+      0 < 256 * d / 49 - 96 / 49 - (u ^ 3 + (4 * d + 4) * u ^ 2 + (32 * d / 7 + 16 / 7) * u) := by
     linarith [d_bounds.1]
   have h := mul_pos hu hpos
   have hb : b = d + u := by unfold u; ring
   rw [hb]
-  linear_combination h - (9 * d ^ 2 + d * (92 * u / 7 + 2) + 26 * u ^ 2 / 7 + 100 * u / 49 + 1) * d_equation
+  linear_combination h -
+    (9 * d ^ 2 + d * (92 * u / 7 + 2) + 26 * u ^ 2 / 7 + 100 * u / 49 + 1) * d_equation
 
 /-- A secant plus a positive correction proves the large-side estimate. -/
 lemma large_side (b : ℝ) (lo : 3 / 5 ≤ b) (hi : b ≤ 17 / 20) :
@@ -63,7 +66,8 @@ lemma large_side (b : ℝ) (lo : 3 / 5 ≤ b) (hi : b ≤ 17 / 20) :
   linarith
 
 lemma comparison (a b : ℝ) (ha : 0 < a) (hb : d < b)
-    (hgap : 2 * d - 1 ≤ b ^ 2 - a ^ 2) (hshort : a * (4 * d - 1) ≤ b) (hlong : b * (4 * d - 1) ≤ 1) :
+    (hgap : 2 * d - 1 ≤ b ^ 2 - a ^ 2) (hshort : a * (4 * d - 1) ≤ b)
+    (hlong : b * (4 * d - 1) ≤ 1) :
     (1 + b) ^ 4 < 16 * d ^ 2 * (b * ((1 + b) ^ 2 - a ^ 2)) := by
   have hd := d_pos
   have hb0 : 0 < b := lt_trans hd hb
