@@ -1,6 +1,6 @@
 module
 
-public import VibeMath.Sections
+public import VibeMath.Tent
 
 /-!
 Euclidean frames and the change of variables from product coordinates.
@@ -56,6 +56,16 @@ def axes (X Y : Plane) : Plane →ₗ[ℝ] Plane where
   map_smul' a x := by simp [smul_add, mul_smul]
 
 def jac (X Y : Plane) := |LinearMap.det (axes X Y)|
+
+/-- The determinant of the coordinate vectors, so `jac X Y = |cross X Y|`. -/
+def cross (X Y : Plane) : ℝ := X 0 * Y 1 - X 1 * Y 0
+
+lemma det_axes (X Y : Plane) : LinearMap.det (axes X Y) = cross X Y := by
+  rw [← LinearMap.det_toMatrix (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis, Matrix.det_fin_two]
+  simp [LinearMap.toMatrix_apply, axes, cross]
+  ring
+
+lemma jac_eq (X Y : Plane) : jac X Y = |cross X Y| := by rw [jac, det_axes]
 
 lemma coordinate_area (s : Set XY) :
     volume ((fun z : XY ↦ vec z.1 z.2) '' s) = volume s := by
@@ -133,6 +143,55 @@ theorem triangle_image (T : Triangle) :
       ext i
       simp [frame, w]
       ring
+
+lemma wedge_eq_tent : wedge = tent 0 := by
+  ext ⟨x, y⟩
+  simp only [wedge, tent, mem_setOf_eq, mem_Icc, zero_mul, sub_zero, one_mul]
+  constructor
+  · rintro ⟨hx, hy, hxy⟩
+    exact ⟨⟨hy, by linarith⟩, hx, by linarith⟩
+  · rintro ⟨⟨hy, -⟩, hx, hxy⟩
+    exact ⟨hx, hy, by linarith⟩
+
+lemma wedge_area : volume.real wedge = 1 / 2 := by
+  rw [wedge_eq_tent]
+  exact area_tent ⟨le_rfl, zero_le_one⟩
+
+/-- Affine independence of the vertices: the two edge vectors at the first vertex
+are linearly independent. -/
+lemma triangle_cross_ne (T : Triangle) :
+    cross (T.points 1 - T.points 0) (T.points 2 - T.points 0) ≠ 0 := by
+  have hind := T.independent
+  rw [affineIndependent_iff_of_fintype] at hind
+  set X := T.points 1 - T.points 0 with hX
+  set Y := T.points 2 - T.points 0 with hY
+  have key : ∀ a b : ℝ, a • X + b • Y = 0 → a = 0 ∧ b = 0 := by
+    intro a b hab
+    have hw : ∑ i, (![-(a + b), a, b] : Fin 3 → ℝ) i = 0 := by
+      simp [Fin.sum_univ_three]
+    have h := hind ![-(a + b), a, b] hw (by
+      rw [Finset.weightedVSub_eq_linear_combination _ hw, Fin.sum_univ_three]
+      rw [← hab, hX, hY]
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+        Matrix.head_cons, Matrix.tail_cons, smul_sub]
+      module)
+    exact ⟨by simpa using h 1, by simpa using h 2⟩
+  intro hdet
+  unfold cross at hdet
+  have h1 := key (Y 1) (-(X 1)) (by
+    ext i
+    fin_cases i <;> simp <;> linarith)
+  have h2 := key (Y 0) (-(X 0)) (by
+    ext i
+    fin_cases i <;> simp <;> linarith)
+  have h3 := key 1 0 (by
+    ext i
+    fin_cases i <;> simp <;> linarith [neg_eq_zero.mp h1.2, neg_eq_zero.mp h2.2])
+  exact one_ne_zero h3.1
+
+lemma triangle_area_pos (T : Triangle) : 0 < volume.real T.closedInterior := by
+  rw [triangle_image, frame_area, wedge_area, jac_eq]
+  exact mul_pos (abs_pos.mpr (triangle_cross_ne T)) (by norm_num)
 
 lemma jac_pos_of_image {T : Triangle} {o X Y : Plane} {s : Set XY}
     (he : T.closedInterior = frame o X Y '' s) : 0 < jac X Y := by

@@ -14,10 +14,6 @@ open MeasureTheory Set OMA.S_mo_352563
 
 variable {T : Triangle}
 
-lemma triangle_area_pos (T : Triangle) : 0 < volume.real T.closedInterior := by
-  rw [← T.volume_eq_volume_real_closedInterior (by simp [Plane])]
-  exact T.volume_pos
-
 lemma motion_area (g : Plane ≃ᵢ Plane) (s : Set Plane) :
     volume.real (g '' s) = volume.real s := by
   unfold Measure.real

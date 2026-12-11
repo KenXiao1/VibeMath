@@ -120,7 +120,11 @@ uv run --locked python research/mo352563/paper_exact.py
 uv run --locked python research/mo352563/solver.py .42 .67 --gap 1e-12 --vertices
 lake build
 lake env lean research/mo352563/Audit.lean
+lake env leanchecker VibeMath.Strict
+python3 research/mo352563/submission/assemble.py . research/mo352563/submission/mo-352563.lean
 ```
+
+The last command rebuilds the single submitted file from the modules.
 
 With a local Wolfram installation the independent symbolic checks run with
 `wolframscript -file research/mo352563/verify.wls`.
@@ -173,8 +177,36 @@ These sample enclosures illustrate the limit. Section 4 proves it independently.
   logical contradiction **conditional on** strict lower and arbitrarily close
   upper bounds. The audit reports only `propext`, `Classical.choice`, and
   `Quot.sound` for the four checked theorems.
-* **Formalization remains incomplete.** A Lean disproof still has to connect the
-  planar sets and Lebesgue areas in the actual statement to the construction
-  scores and fiber bounds, including the normalization and the passage to a thin
-  triangle or its finite-height estimate. The mixed-area algorithm is also a
-  mathematical proof. No claim of kernel verification of the entire result is made.
+* **The disproof is formalized.** `VibeMath.disproof` in
+  [Strict.lean](../../VibeMath/Strict.lean) proves the negation of the
+  LeftToSolve statement. It combines `strict` (every triangle has a packing
+  covering more than the cutoff) with `thin` from [Thin.lean](../../VibeMath/Thin.lean)
+  (for every $\varepsilon>0$ a thin triangle where no packing covers more than
+  cutoff $+\,\varepsilon$).
+  * `strict` relabels the vertices so that $|CA|\le|CB|\le|AB|$ and applies
+    `strict_lower`. Each of its four cases is an actual packing.
+    [Reflect.lean](../../VibeMath/Reflect.lean) builds the perpendicular reflection,
+    a quadrilateral of area $c/4$ with $c=2/(3-2t)$.
+    [Glide.lean](../../VibeMath/Glide.lean) builds the angle-bisector glide at $B$
+    or $C$. [Rotate.lean](../../VibeMath/Rotate.lean) builds the half-angle
+    rotation pentagon at $B$.
+  * [Construct.lean](../../VibeMath/Construct.lean) turns a compact convex polygon in
+    triangle coordinates, a coordinate isometry and a separating line into a
+    `Packing` with coverage $2|q|/|s|$. Interiors are disjoint by the separating
+    line, and the interior is nonempty by positive area.
+    [Polygon.lean](../../VibeMath/Polygon.lean) computes the areas by horizontal
+    sections.
+  * `thin` puts a skinny triangle in frame coordinates, separates the two
+    pieces by Hahn–Banach, and applies `flat_bound` in each of four orientation
+    cases. This gives coverage at most cutoff $\cdot(1+240h)^2$.
+
+  `#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound`
+  for the disproof and its parts. Every project module also replays through
+  `leanchecker`. The project uses Lean v4.33.1 and Mathlib v4.33.1, the
+  versions of the LeftToSolve checker (formal-conjectures `9097e2f90e66`).
+  On December 10, 2026 the single-file
+  [mo-352563.lean](submission/mo-352563.lean) passed `tools/oma.sh check`.
+  Its statement guard confirmed the exact target. It was submitted as
+  [lefttosolve2/open-math-agents#252079](https://github.com/lefttosolve2/open-math-agents/pull/252079).
+* The statement asks only about a worst triangle. The mixed-area algorithm and
+  the exact optimality of the constructions remain paper proofs.

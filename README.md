@@ -26,5 +26,18 @@ uv run --locked python research/mo352563/solver.py .42 .67 --gap 1e-8 --vertices
 ```
 
 The general solver uses rational subdivision for the two direction parameters.
-The proof describes a finite exact selection algorithm. The Lean files check
-several parts of the argument. A complete Lean disproof has not been submitted.
+The proof describes a finite exact selection algorithm.
+
+### Lean disproof
+
+`VibeMath.disproof` in [Strict.lean](VibeMath/Strict.lean) is a complete Lean 4
+disproof of the [LeftToSolve statement](https://lefttosolve.com/p/mo-352563),
+which asks for a best packing in every triangle and a worst triangle. Every
+triangle has a packing covering more than $(18-8\sqrt2)/7$. For every
+$\varepsilon>0$ some thin triangle has no packing covering more than
+$(18-8\sqrt2)/7+\varepsilon$. So no worst triangle exists. The kernel check
+uses only `propext`, `Classical.choice` and `Quot.sound`. The single-file version
+[mo-352563.lean](research/mo352563/submission/mo-352563.lean) passed the official
+LeftToSolve checker. It was submitted as
+[lefttosolve2/open-math-agents#252079](https://github.com/lefttosolve2/open-math-agents/pull/252079).
+Exact optimality of the constructions in each triangle is proved on paper only.
