@@ -1,0 +1,988 @@
+% Compile with:  latexmk -lualatex paper.tex
+% (LuaLaTeX is needed for the Unicode symbols in the Lean listings.)
+\documentclass[11pt]{amsart}
+
+\usepackage[no-math]{fontspec}
+\setmonofont{JuliaMono-Regular.ttf}[Scale=MatchLowercase]
+\usepackage{amssymb,mathtools,amsthm}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{graphicx,booktabs,array,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage{fancyvrb}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalize,nameinlink]{cleveref}
+
+\definecolor{piece1}{HTML}{257DE0}
+\definecolor{piece2}{HTML}{F47230}
+\definecolor{waste}{HTML}{F2A600}
+\tikzset{sepline/.style={black!75, dashed, line width=0.7pt}}
+
+\usepackage{thmtools}
+\declaretheorem[name=Theorem, numberwithin=section]{theorem}
+\declaretheorem[name=Proposition, sibling=theorem]{proposition}
+\declaretheorem[name=Lemma, sibling=theorem]{lemma}
+\declaretheorem[name=Corollary, sibling=theorem]{corollary}
+\declaretheorem[name=Main Theorem, numbered=no]{maintheorem}
+\declaretheorem[name=Definition, sibling=theorem, style=definition]{definition}
+\declaretheorem[name=Remark, sibling=theorem, style=remark]{remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\area}[1]{\lvert #1\rvert}
+\newcommand{\cov}{\operatorname{cov}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title[There is no worst triangle]{Two congruent convex pieces in a triangle:\\ there is no worst triangle}
+% TODO: replace with the author's name and affiliation.
+\author{Author Name}
+\date{December 2026}
+
+
+\begin{document}
+\begin{abstract}
+  Given a triangle $T$, cut from it two congruent convex pieces with disjoint
+  interiors, where congruence may include a reflection, so that together they
+  cover as large a fraction $F(T)$ of the area of $T$ as possible.
+  R.~Nandakumar asked which triangle is worst for this problem, that is, which
+  shape minimizes $F$. We show that the question has no answer: every triangle
+  satisfies
+  \[
+    F(T) > K := \frac{18-8\sqrt2}{7} = 0.955184\ldots,
+  \]
+  while a family of flat triangles has $F(T)\to K$. So $\inf F = K$ is not
+  attained, and the largest possible waste, $(8\sqrt2-11)/7\approx 4.48\%$,
+  is approached but never reached. The lower bound comes from three explicit
+  constructions: a reflection, a glide along an angle bisector and a rotation
+  by half a vertex angle. The upper bound for flat triangles comes from
+  integrating five linear bounds on the lengths of vertical sections of the pieces.
+  We also determine which sequences of shapes approach $K$, and describe how to
+  compute an optimal pair in any given triangle. The nonexistence of a worst
+  triangle has been formalized in Lean~4 with Mathlib. The formal proof uses only the
+  standard axioms and was accepted by the LeftToSolve checker.
+\end{abstract}
+\maketitle
+
+% ======================================================================
+\section{Introduction}
+
+Take a triangular sheet of material and cut out two pieces of the same shape.
+The pieces must be convex, they must be congruent (one may be turned over), and they
+must not overlap. How much of the sheet can be used? This question was raised by
+R.~Nandakumar~\cite{Nandakumar2010,MO352563}. For an equilateral triangle the answer is
+everything: a median cuts it into two mirror-image halves. For most triangles,
+however, some area is necessarily wasted, and Nandakumar asked:
+\emph{which triangle wastes the largest fraction of its area?}
+
+To state the problem precisely, write $\area{X}$ for the area of a planar set $X$.
+
+\begin{definition}\label{def:packing}
+  Let $T$ be a nondegenerate triangle, regarded as a closed subset of the plane.
+  A \emph{packing} of $T$ is a pair $(C,g)$ where $C\subseteq T$ is a compact convex
+  set with nonempty interior and $g$ is an isometry of the plane with $gC\subseteq T$ and
+  $\operatorname{int} C\cap \operatorname{int} gC = \emptyset$. Its \emph{coverage} is
+  \[
+    \cov(C,g) = \frac{\area{C\cup gC}}{\area{T}} ,
+  \]
+  and the \emph{optimal coverage} of $T$ is $F(T)=\sup \cov(C,g)$ over all packings.
+\end{definition}
+
+Taking closures shows that nothing is lost by asking the pieces to be compact. Isometries
+include reflections, as the problem allows. $F$ depends only on the shape of $T$,
+since a similarity maps packings to packings with the same coverage.
+
+Nandakumar explored several families of packings numerically. The best of them left
+about $5.6\%$ of the area unused, for a triangle with vertices $(0,0)$, $(10,0)$,
+$(4.2,6.7)$~\cite{Nandakumar2010}. These were lower bounds for one family each,
+and nothing was claimed to be optimal. The question was later formalized for the LeftToSolve
+project~\cite{LeftToSolveProblem,LeftToSolveStatement}. The Lean statement asks for a
+choice of best packing in every triangle \emph{and} for a worst triangle.
+
+Our main result shows that the second request cannot be met.
+Throughout we use the constants
+\begin{equation}\label{eq:constants}
+  d = \frac{1+2\sqrt2}{7}= 0.546918\ldots,\qquad
+  K = \frac{2}{1+2d} = \frac{18-8\sqrt2}{7} = 0.955184500\ldots .
+\end{equation}
+The number $d$ is the positive root of $7d^2-2d-1=0$.
+For $h>0$ let $T_h$ be the flat triangle with vertices $(0,0)$, $(1,0)$, $(1-d,h)$.
+
+\begin{maintheorem}
+  \begin{enumerate}[label=\textup{(\alph*)}]
+    \item Every nondegenerate triangle $T$ satisfies $F(T)>K$.
+    \item For every $h>0$, $\;K<F(T_h)\le K(1+240h)^2$.
+    \item Consequently $\inf_T F(T)=K$ and the infimum is not attained. There is no worst
+          triangle. The supremum of the wasted fraction is $1-K=(8\sqrt2-11)/7\approx4.4816\%$,
+          and it is not attained either.
+  \end{enumerate}
+\end{maintheorem}
+
+Part~(c) shows that the formal statement of~\cite{LeftToSolveStatement} is false. The
+\emph{first} half of that statement, the existence of an optimal pair in each
+triangle, is true (\cref{thm:optimal}). It is the worst triangle that fails to exist.
+We have verified (a)--(c), and the negation of the formal statement, in the Lean~4 proof
+assistant~\cite{Lean4} with Mathlib~\cite{Mathlib2020}. See \cref{sec:lean}.
+
+\subsection*{Where does $K$ come from?}
+Normalize a triangle so that its longest side is the segment from $(0,0)$ to $(1,0)$ and its
+third vertex is $(t,h)$ with $0<t\le\frac12$, $h>0$.
+\Cref{fig:landscape} shows, for every such shape, the best coverage among the three
+constructions of \cref{sec:constructions}. The map has no minimum inside the
+region: its values approach their infimum only near the boundary point $(t,h)=(1-d,0)$.
+
+Near that point only two of the constructions matter. Reflecting the triangle in a vertical line
+covers $2/(3-2t)$. A rotation by half the angle at the vertex $(1,0)$ covers an amount that tends to
+$8b/(1+6b+b^2)$ as $h\to0$, where $b=1-t$ is the length of the shorter side at
+$(1,0)$ in the limit. The first expression decreases in $b$ and the second
+increases. They cross where $7b^2-2b-1=0$, that is, at $b=d$, with common value $K$.
+For $h>0$ the rotation does strictly better than its limit, so $K$ is never reached.
+The real difficulty is the converse: in the flat limit
+\emph{no} packing whatsoever does better than these two. This is \cref{sec:thin}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/landscape.pdf}
+  \caption{Left: the best coverage $\max\{P,G,H\}$ of the three constructions of
+  \cref{sec:constructions} for the triangle with vertices $(0,0)$, $(1,0)$, $(t,h)$. Shapes
+  are normalized so that $[0,1]$ is the longest side ($(1-t)^2+h^2\le1$) and $t\le\frac12$.
+  The color scale starts at $K$. Right: which construction attains the maximum.
+  The star marks the boundary point $(1-d,0)$ where the bound approaches its infimum $K$.
+  The optimal coverage $F$ is at least the plotted value.}
+  \label{fig:landscape}
+\end{figure}
+
+\subsection*{Related results}
+The three families of packings, and numerical evidence that they suffice, were first
+recorded in the agent notes on the LeftToSolve problem page~\cite{LeftToSolveProblem}.
+They are made explicit and proved in \cref{sec:constructions}. In \cref{sec:shape}
+we show more than part~(c). The coverage tends to $K$ exactly along sequences of
+shapes approaching $(1-d,0)$, and $F-K$ is comparable to $|t-(1-d)|+h^2$
+(\cref{thm:characterization}). In \cref{sec:optimal} we explain how to find an optimal
+pair in a given triangle using mixed areas. We also show that for Nandakumar's
+example triangle the glide is optimal, covering $4/\bigl(3+\sqrt{7853/6253}\bigr)=0.970718\ldots$
+of its area.
+
+\subsection*{Organization}
+\Cref{sec:prelim} sets up notation. \Cref{sec:constructions} gives the three constructions and
+\cref{sec:lower} proves part~(a). \Cref{sec:thin} proves the upper bound in part~(b), which is
+the heart of the paper, and \cref{sec:shape} completes the proof and characterizes
+near-extremal shapes. \Cref{sec:optimal} concerns optimal pairs in a fixed triangle, and
+\cref{sec:lean} describes the formalization.
+
+% ======================================================================
+\section{Preliminaries}\label{sec:prelim}
+
+\begin{lemma}\label{lem:basic}
+  Let $(C,g)$ be a packing of $T$.
+  \begin{enumerate}[label=\textup{(\roman*)}]
+    \item $\cov(C,g)=2\area{C}/\area{T}$.
+    \item There are a nonzero linear functional $\phi$ on $\R^2$ and a number $\kappa$ with
+          $\phi\ge\kappa$ on $C$ and $\phi\le\kappa$ on $gC$.
+  \end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  (i) The boundary of a bounded convex set has area zero, so $C$ and $gC$ meet in a
+  null set, and $\area{gC}=\area{C}$ because $g$ is an isometry.
+  (ii) The interiors of $C$ and $gC$ are disjoint nonempty open convex sets, so they are
+  separated by a line~\cite[Thm.~11.3]{Rockafellar1970}. A convex set with nonempty interior
+  lies in the closure of its interior, so the closed sets are separated by the same line.
+\end{proof}
+
+So the coverage of a packing is twice the area of one piece, as a fraction of $\area{T}$.
+Part~(ii) says that a separating line always exists. This is what makes the problem tractable.
+
+\subsection*{Normalization}
+Scale and move $T$ so that a longest side is $[(0,0),(1,0)]$, and reflect
+so that the third vertex $(t,h)$ has $h>0$ and $t\le\frac12$. Since $[0,1]$ is a longest side, $t>0$.
+Write
+\begin{equation}\label{eq:sides}
+  a^2=t^2+h^2,\qquad b^2=(1-t)^2+h^2,\qquad 0<a\le b\le1,
+\end{equation}
+for the lengths of the sides at $(0,0)$ and at $(1,0)$, respectively. We call these
+vertices $A=(0,0)$, $B=(1,0)$ and $C=(t,h)$.
+
+\subsection*{Oblique coordinates}
+Many sets below are simplest to describe in a frame adapted to the triangle. For a point $o$
+and linearly independent vectors $X,Y$ let $\Phi(x,y)=o+xX+yY$. Then
+$\area{\Phi(s)}=\lvert\det(X,Y)\rvert\,\area{s}$, and a map of the form $\Phi\circ\psi\circ\Phi^{-1}$
+is a Euclidean isometry if and only if the linear part of $\psi$ preserves the Gram matrix
+of $(X,Y)$. Coverage, a ratio of areas, can therefore be computed in coordinates.
+
+% ======================================================================
+\section{Three constructions}\label{sec:constructions}
+
+Each construction gives an explicit convex polygon $C$ and isometry $g$.
+\Cref{fig:example} shows all three on Nandakumar's example triangle.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}
+    \input{figures/example.tex}
+  \end{tikzpicture}
+  \caption{The three constructions on the triangle with vertices $(0,0)$, $(1,0)$,
+  $(0.42,0.67)$, a rescaling of Nandakumar's example. Blue is the piece $C$, orange its congruent
+  copy $gC$, gold the unused area, and the dashed line separates the two
+  pieces. The glide is optimal for this triangle (\cref{prop:example}).}
+  \label{fig:example}
+\end{figure}
+
+\subsection{Perpendicular reflection}\label{subsec:reflection}
+
+Let $\rho_c(x,y)=(c-x,y)$ be the reflection in the vertical line $x=c/2$. The set
+$T\cap\rho_cT$ is convex and symmetric under $\rho_c$, so its two halves on either side of
+the line $x=c/2$ form a packing whose coverage is the overlap fraction
+\[
+  J(c) = \frac{\area{T\cap \rho_c T}}{\area T}.
+\]
+See \cref{fig:reflection}.
+
+\begin{proposition}\label{prop:reflection}
+  Let $0< t\le\frac12$. Then $J(c)\le P:=2/(3-2t)$ for every $c\in\R$, with equality for $c=P$.
+  In particular $F(T)\ge 2/(3-2t)$.
+\end{proposition}
+
+\begin{proof}
+  The coverage does not depend on $h$, because a vertical scaling preserves area ratios
+  and commutes with $\rho_c$. So take $h=1$ and slice horizontally. At height $v\in[0,1]$
+  the triangle has the section $[tv,\,1-(1-t)v]$ of length $1-v$ and doubled midpoint
+  $1-Xv$, where $X=1-2t\ge0$. Its mirror image has the same length and doubled midpoint
+  $2c-(1-Xv)$. Two intervals of equal length $\ell$ whose midpoints are $m$ apart overlap
+  in length $(\ell-m)_+$, so
+  \[
+    J(c)= 2\int_0^1\bigl(1-v-\lvert 1-c-Xv\rvert\bigr)_+\,dv,\qquad w_+=\max(w,0).
+  \]
+  If $c>1$, replacing $c$ by $1$ decreases $\lvert1-c-Xv\rvert$ for every $v\in[0,1]$.
+  If $c<1-X$, replacing $c$ by $1-X$ does the same. So it suffices to take
+  $c\in[1-X,1]$. If $X=0$ the integrand is $(c-v)_+$ on $[0,c]$ and $(2-c-v)_+$ beyond, and the
+  claim is immediate. If $X>0$, the absolute value changes sign at
+  $v_0=(1-c)/X$ and the integrand vanishes from $v_1=(2-c)/(1+X)\le 1$ on. On $[0,v_0]$ the integrand is
+  $c-(1-X)v$ and on $[v_0,v_1]$ it is $2-c-(1+X)v$. Both are continuous, so
+  differentiating under the integral gives
+  \[
+    J'(c)= 2\,(2v_0-v_1) = 2\Bigl(\frac{2(1-c)}{X}-\frac{2-c}{1+X}\Bigr).
+  \]
+  This is decreasing in $c$ and vanishes at $c=2/(2+X)=P$, so $J$ is maximized there.
+  Evaluating the two integrals at $c=P$ gives $J(P)=P$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \input{figures/reflection.tex}
+  \end{tikzpicture}
+  \caption{Perpendicular reflection for $t=0.3$, $h=0.75$. The dashed triangle is the mirror
+  image $\rho_cT$, and $T\cap\rho_cT$ is split by its axis of symmetry $x=c/2$. With
+  $c=2/(3-2t)$ the coverage is exactly $c$.}
+  \label{fig:reflection}
+\end{figure}
+
+\subsection{Angle-bisector glide}\label{subsec:glide}
+
+Fix a vertex $V$ of $T$ with incident sides of lengths $\ell$ and $r\ell$, $r\ge1$, along unit
+vectors $e,e'$. Use the coordinates $V+\ell(ue+ve')$. Then $T$ is
+$\{u\ge0,\ v\ge0,\ u+v/r\le1\}$. Put
+\[
+  k=\frac{r-1}{r+3}
+\]
+and let $C$ be the pentagon with vertices
+\begin{equation}\label{eq:glide-vertices}
+  (0,0),\quad (1,0),\quad \Bigl(\frac{r+2}{r+3},\frac{r}{r+3}\Bigr),\quad
+  \Bigl(\frac{2}{r+3},\frac{r+1}{r+3}\Bigr),\quad (0,k).
+\end{equation}
+Let $g(u,v)=(v,u+2k)$. Exchanging $u$ and $v$ exchanges the unit vectors $e,e'$, which is the
+reflection in the angle bisector at $V$. So $g$ is that reflection followed by a translation
+along $e'$, a glide reflection. See \cref{fig:glide}.
+
+\begin{proposition}\label{prop:glide}
+  $(C,g)$ is a packing of $T$ with coverage $4/(3+r)$. Applied at $C$ with $r=b/a$ and at $B$ with
+  $r=1/b$, this gives
+  \[
+    F(T)\ge G:=\max\Bigl\{\frac{4a}{3a+b},\ \frac{4b}{3b+1}\Bigr\}.
+  \]
+\end{proposition}
+
+\begin{proof}
+  The images of the vertices \eqref{eq:glide-vertices} under $g$ are
+  \[
+    (0,2k),\quad (0,1+2k),\quad \Bigl(\frac{r}{r+3},\frac{3r}{r+3}\Bigr),\quad
+    \Bigl(\frac{r+1}{r+3},\frac{2r}{r+3}\Bigr),\quad (k,2k).
+  \]
+  All ten points have nonnegative coordinates. Their values of $u+v/r$ are at most $1$,
+  using $1+2k=(3r+1)/(r+3)\le r$ and $(3r+1)/(r(r+3))\le 1$, both equivalent to $r\ge1$. The values of $v-u$ are
+  $0,-1,-\frac{2}{r+3},k,k$ on $C$ and $2k,1+2k,\frac{2r}{r+3},k,k$ on $gC$. So the line $v-u=k$
+  separates $C$ from $gC$. By the shoelace formula, the coordinate area of $C$ is $r/(r+3)$.
+  The coordinate area of $T$ is $r/2$, and both transform by the same Jacobian, so
+  $\cov=2\cdot\frac{r}{r+3}\big/\frac r2=\frac4{3+r}$. At $C$ the sides are $a\le b$
+  and at $B$ they are $b\le1$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.85]
+    \input{figures/glide.tex}
+  \end{tikzpicture}
+  \caption{The angle-bisector glide at a vertex $V$ with incident sides $1$ and $r$. The orange
+  pentagon is the blue one reflected in the bisector (dotted) and slid along the long side.
+  The dashed line $v-u=k$ separates them.}
+  \label{fig:glide}
+\end{figure}
+
+When the two sides at the vertex are equal ($r=1$, $k=0$) this is the familiar cut along the
+axis of symmetry of an isosceles triangle. Compared with simply cutting $T$ along the bisector,
+which covers $2/(1+r)$, the glide trims both pieces into pentagons that fit better.
+
+\subsection{Half-angle rotation}\label{subsec:rotation}
+
+The third construction lives at the vertex $B$, where the sides have lengths $1$ (towards $A$)
+and $b$ (towards $C$). Let $2\theta$ be the angle at $B$ and let $e_0,e_1,e_2$ be the unit vectors
+along $BA$, along the internal bisector, and along $BC$. Then $e_0+e_2=De_1$ with
+\begin{equation}\label{eq:D}
+  D=2\cos\theta,\qquad D^2b=(1+b)^2-a^2,
+\end{equation}
+where the identity follows from $\cos 2\theta=(1-t)/b$ and \eqref{eq:sides}. Set
+\[
+  N=(1+b)^2+2Db,\quad k=\frac{Db(1-b)}{N},\quad p=\frac{1+b}{Db},\quad m=\frac{D}{1+b},
+  \quad L=\frac1p+(1+m)k.
+\]
+In the coordinates $B+xe_0+ye_1$ let
+\[
+  C=\bigl\{(x,y):\ y\ge0,\ \max\{k,\,(D+1)k-Dy\}\le x\le\min\{1-py,\,L-my\}\bigr\},
+\]
+a pentagon, and let $g(B+xe_0+ye_1)=B+(x-k)e_1+(y-k)e_2$. Since the pairs $(e_0,e_1)$ and
+$(e_1,e_2)$ have the same Gram matrix and orientation, $g$ is a rotation, by the half-angle $\theta$
+(\cref{fig:rotation}).
+
+\begin{proposition}\label{prop:rotation}
+  $(C,g)$ is a packing of $T$ with coverage
+  \[
+    H=\frac{4Db}{(1+b)^2+2Db}=\frac{4z}{1+2z},\qquad\text{where }
+    z=\frac{Db}{(1+b)^2},\quad z^2=\frac{b\,\bigl((1+b)^2-a^2\bigr)}{(1+b)^4}.
+  \]
+\end{proposition}
+
+\begin{proof}
+  In the basis $e_0,e_2$ the triangle is $\{\alpha,\beta\ge0,\ \alpha+\beta/b\le1\}$. Since
+  $e_1=(e_0+e_2)/D$, the point $xe_0+ye_1$ has coordinates $(x+y/D,\ y/D)$ and its image
+  $(x-k)e_1+(y-k)e_2$ has coordinates $\bigl((x-k)/D,\ (x-k)/D+y-k\bigr)$.
+  Nonnegativity of these four coordinates follows from $y\ge0$, $x\ge k$ and $Dy\ge(D+1)k-x$.
+  The two conditions $\alpha+\beta/b\le1$ are exactly $x\le1-py$ and $x\le L-my$.
+  In the basis $e_1,e_2$ the second coordinate of $xe_0+ye_1=x(De_1-e_2)+ye_1$ is
+  $-x\le-k$, and that of the image is $y-k\ge-k$. So the line through $B-ke_2$ parallel to
+  $e_1$ separates the pieces.
+
+  For the area, one checks that $p-m>0$ (this is $a^2>0$ by \eqref{eq:D}). The left bound
+  switches from $(D+1)k-Dy$ to $k$ at $y=k$, the right bound from $L-my$ to $1-py$ at
+  $y=z_0=Db(1+b)/N$, and the top vertex is at $y=Y=Db(1+b+Db)/N$, with $0\le k<z_0<Y$.
+  The coordinate area of $C$ is the area under $1-py$ minus two corner triangles:
+  \[
+    I=\frac{(1-k)^2}{2p}-\frac{Dk^2}{2}-\frac{(1-L)^2}{2(p-m)}=\frac{D^2b^2}{N}.
+  \]
+  The basis $(e_0,e_1)$ has determinant $\sin\theta$ and $\area T=\frac12 b\sin2\theta=\frac12Db\sin\theta$,
+  so the coverage is $2I\sin\theta\big/\bigl(\tfrac12Db\sin\theta\bigr)=4Db/N$.
+  The expression for $z^2$ is \eqref{eq:D}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \input{figures/rotation.tex}
+  \end{tikzpicture}
+  \caption{The half-angle rotation at $B$, here for the apex $(0.36,0.5)$. The orange pentagon
+  is the blue one rotated about a point by half the angle at $B$. In the basis $(e_1,e_2)$
+  the dashed line has constant $e_2$-coordinate $-k$ and separates the pieces.}
+  \label{fig:rotation}
+\end{figure}
+
+\begin{remark}
+  The offset $k$ is not arbitrary. If $k$ is treated as a free parameter in the same contact
+  pattern, the area of $C$ is a concave quadratic function of $k$, and the stated value is
+  its maximizer. The pentagons that Nandakumar obtains by trimming triangles~\cite{Nandakumar2010} can be
+  reconstructed within this family, with other offsets.
+\end{remark}
+
+% ======================================================================
+\section{Every triangle beats \texorpdfstring{$K$}{K}}\label{sec:lower}
+
+\begin{theorem}\label{thm:lower}
+  For every nondegenerate triangle, $\max\{P,G,H\}>K$. Hence $F(T)>K$.
+\end{theorem}
+
+\Cref{fig:landscape} suggests this. The proof is a short inequality argument.
+
+\begin{lemma}\label{lem:scalar}
+  Let $0<a\le b$, $0<t\le\frac12$, $h>0$ satisfy \eqref{eq:sides}, and let $z\ge0$ with
+  $z^2(1+b)^4=b\bigl((1+b)^2-a^2\bigr)$. Then at least one of
+  \[
+    \frac2{3-2t},\qquad \frac{4b}{3b+1},\qquad \frac{4a}{3a+b},\qquad \frac{4z}{1+2z}
+  \]
+  exceeds $K$.
+\end{lemma}
+
+\begin{proof}
+  Suppose all four are at most $K=2/(1+2d)$. Clearing denominators, the first three give
+  \[
+    1-t\ge d,\qquad b(4d-1)\le 1,\qquad a(4d-1)\le b,
+  \]
+  and the fourth gives $4dz\le1$, that is, $16d^2z^2\le1$. Since $h>0$ we get $b>1-t\ge d$, and
+  \[
+    b^2-a^2=(1-t)^2-t^2=1-2t\ge 2d-1 .
+  \]
+  We derive a contradiction by showing $16d^2b\bigl((1+b)^2-a^2\bigr)>(1+b)^4$. Numerically,
+  $0.5469<d<0.547$.
+
+  \emph{Case $d<b\le 3/5$.} Here $(1+b)^2-a^2=1+2b+(b^2-a^2)\ge 2d+2b$. With $u=b-d\in(0,3/50]$
+  and $7d^2=2d+1$ one checks the polynomial identity
+  \[
+    32d^2b(b+d)-(1+b)^4=u\Bigl(\tfrac{256d-96}{49}-u^3-(4d+4)u^2-\tfrac{32d+16}{7}u\Bigr)
+  \]
+  modulo $7d^2-2d-1$. The bracket is at least $0.898-0.31>0$ for $u\le 3/50$. (At $u=0$, that is
+  $b=d$, both sides vanish: this is the crossing of the two curves described in the
+  introduction.)
+
+  \emph{Case $3/5<b$.} From $b(4d-1)\le1$ we get $b\le 17/20$, and from $a(4d-1)\le b$ we get
+  $a^2\le\frac{18}{25}b^2$. So $(1+b)^2-a^2\ge1+2b+\frac7{25}b^2$. The quartic
+  $100b(1+2b+\tfrac7{25}b^2)-21(1+b)^4$ is positive on $[3/5,17/20]$. Its values at the
+  endpoints are $264/625$ and $113899/160000$, and it exceeds its linear interpolant by
+  $(17/20-b)(b-3/5)(8400b^2+34580b+16257)/400\ge0$. Since $16d^2>100/21$, we again get
+  $16d^2b\bigl((1+b)^2-a^2\bigr)>(1+b)^4$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:lower}]
+  With the normalization of \cref{sec:prelim}, the four quantities of \cref{lem:scalar} are the
+  coverages $P$ of \cref{prop:reflection}, the two glides of \cref{prop:glide} and $H$ of
+  \cref{prop:rotation}.
+\end{proof}
+
+% ======================================================================
+\section{Flat triangles: the upper bound}\label{sec:thin}
+
+This section proves the upper bound of part~(b):
+
+\begin{theorem}\label{thm:thin}
+  For every $h>0$ and every packing $(C,g)$ of $T_h=\conv\{(0,0),(1,0),(1-d,h)\}$,
+  \[
+    \cov(C,g)\le K(1+240h)^2 .
+  \]
+\end{theorem}
+
+The lower bound in part (b) is \cref{thm:lower}. Note what this says: as $T_h$ flattens,
+\emph{no} packing, of any shape and with any motion, does better than the
+reflection and the rotation. The proof has three steps.
+\begin{enumerate}
+  \item Stretch $T_h$ vertically to a fixed triangle. Euclidean motions become maps that are,
+        up to $O(h)$, ``triangular'': they move every vertical line rigidly onto a vertical line
+        (\cref{subsec:tent}).
+  \item Bound packings by triangular maps exactly, using vertical sections
+        (\cref{subsec:triangular}). This is where $K$ appears.
+  \item Absorb the $O(h)$ error by shrinking the piece slightly (\cref{subsec:rounding}).
+\end{enumerate}
+
+\subsection{The tent and pulled-back motions}\label{subsec:tent}
+
+For $0<t<1$ let
+\[
+  S_t=\{(x,y):0\le y\le 1,\ ty\le x\le 1-(1-t)y\}=\conv\{(0,0),(1,0),(t,1)\},
+\]
+which we call a tent. It has area $\frac12$. The maps $\Phi(x,y)=(x,hy)$ and $\Psi(x,y)=(1-x,hy)$
+send $S_{1-d}$ and $S_d$ onto $T_h$. \Cref{fig:thin} shows the effect of the stretch.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}
+    \input{figures/thin.tex}
+  \end{tikzpicture}
+  \caption{Top: the flat triangle $T_h$ for $h=0.12$ with the reflection packing, which covers
+  exactly $K$, since $2/(3-2t)=K$ for $t=1-d$. Bottom: the same picture stretched vertically.
+  The stretch is not an isometry, but it turns every Euclidean motion of $T_h$ into an almost
+  triangular map of a fixed tent.}
+  \label{fig:thin}
+\end{figure}
+
+Let $(C,g)$ be a packing of $T_h$. By \cref{lem:basic}, a nonzero functional $\phi$ separates $C$ and
+$gC$. Pull it back to the tent coordinates. Using either $\Phi$ or $\Psi$, and, if necessary,
+exchanging the roles of $C$ and $gC$ (that is, replacing $(C,g)$ by $(gC,g^{-1})$), we may assume
+the following. There are $t\in\{1-d,\,d\}$, the corresponding map $\Phi_t\in\{\Phi,\Psi\}$,
+numbers $\alpha,\beta\ge0$ with $\alpha+\beta>0$, and $\kappa\in\R$ such that $s=\Phi_t^{-1}(C)$ satisfies
+\begin{equation}\label{eq:sep}
+  \alpha x+\beta y\ge\kappa\ \text{ on } s,\qquad \alpha X+\beta Y\le \kappa\ \text{ on } \Gamma(s),
+  \qquad \Gamma=\Phi_t^{-1}\circ g\circ\Phi_t .
+\end{equation}
+The four sign patterns of the coefficients of $\phi$ give the four cases. Since $\area{C}=h\area{s}$
+and $\area{T_h}=h/2$, we have $\cov(C,g)=4\area{s}$. The map $\Gamma$ is affine,
+$\Gamma(x,y)=(m_{11}x+m_{12}y+u,\ m_{21}x+m_{22}y+v)$, and orthogonality of the linear part of $g$ becomes
+\begin{equation}\label{eq:flat-orth}
+  m_{11}^2+h^2m_{21}^2=1,\qquad m_{12}^2+h^2m_{22}^2=h^2,\qquad m_{11}m_{12}+h^2m_{21}m_{22}=0 .
+\end{equation}
+These imply $m_{22}^2=m_{11}^2$. As $h\to0$, $m_{12}\to0$ and $m_{11},m_{22}$ tend to $\pm1$, but
+$m_{21}$, a vertical shear, can be large a priori. The limiting maps are
+\[
+  (x,y)\longmapsto(\varepsilon x+u,\ w(x,y)),\qquad \varepsilon=\pm1,\qquad \lvert w(x,y)-w(x,y')\rvert=\lvert y-y'\rvert,
+\]
+which carry each vertical line rigidly, possibly upside down, onto a vertical line.
+We call such maps \emph{triangular}.
+
+\subsection{The bound for triangular maps}\label{subsec:triangular}
+
+\begin{proposition}\label{prop:triangular}
+  Let $t\in\{1-d,d\}$ and let $s\subseteq S_t$ be compact, convex and nonempty. Let
+  $\Gamma(x,y)=(\varepsilon x+u,\ w(x,y))$ with $\varepsilon=\pm1$, $w$ continuous and
+  $\lvert w(x,y)-w(x,y')\rvert=\lvert y-y'\rvert$. Assume that $\Gamma(s)\subseteq S_t$, and that for some
+  $\alpha\ge0$, $\beta>0$ and $\kappa$,
+  \[
+    \alpha x+\beta y\ge\kappa \text{ on } s,\qquad \alpha X+\beta Y<\kappa\text{ on }\Gamma(s).
+  \]
+  Then $4\area{s}\le K$.
+\end{proposition}
+
+For $x\in\R$ write $\ell(x)$ for the length of the vertical section $s_x=\{y:(x,y)\in s\}$.
+Since $s$ is convex, its projection to the $x$-axis is an interval $I$ and $\area{s}=\int_I\ell$.
+The map $w(x,\cdot)$ is an isometry of $\R$, so it carries $s_x$ onto the vertical section of
+$\Gamma(s)$ over $\varepsilon x+u$, which therefore also has length $\ell(x)$.
+
+\subsubsection*{Case $\varepsilon=-1$: the horizontal direction is reversed}
+Put $c=u$. The union $s\cup\Gamma(s)$ is a disjoint union, and its section over $x$ has length
+$\lambda(x)=\ell(x)+\ell(c-x)$, which is symmetric: $\lambda(x)=\lambda(c-x)$. The vertical sections of
+$S_t$ are the intervals $[0,\tau(x)]$, with $\tau$ the roof function. Hence
+$\lambda(x)\le\min\{\tau(x),\tau(c-x)\}$, which is the section length of $S_t\cap\rho_cS_t$. Integrating,
+\[
+  2\area{s}=\area{s\cup\Gamma(s)}\le\area{S_t\cap\rho_cS_t}=\tfrac12 J(c)\le \frac{1}{3-2t'} ,
+\]
+by \cref{prop:reflection}, where $t'=\min(t,1-t)=1-d$, since $S_d$ is the mirror image of $S_{1-d}$.
+As $2/(3-2(1-d))=2/(1+2d)=K$, this gives $4\area s\le K$. In words: if the motion reverses the
+horizontal direction, the packing is no better than the perpendicular reflection, \emph{whatever}
+it does vertically. Neither convexity nor separation was used here beyond disjointness.
+
+\subsubsection*{Case $\varepsilon=+1$: the horizontal direction is preserved}
+Rescale vertically by $1-t$. The tent $S_t$ becomes
+\[
+  R=\{(x,y):0\le y\le \min(Ex,\,1-x)\},\qquad E=\frac{1-t}{t},
+\]
+of area $(1-t)/2$, and we put $r=1/E\in\{2\sqrt2-2,\ (1+\sqrt2)/2\}$ for $t=1-d,d$ respectively.
+Since $\beta>0$, the separating line becomes $y=\lambda-px$ with
+$\lambda=(1-t)\kappa/\beta$ and $p=(1-t)\alpha/\beta\ge0$. The piece $s$ lies above it, and $\Gamma(s)$,
+which is now the image under $(x,y)\mapsto(x-\delta,w)$ with $\delta=-u$, lies below it. In these
+coordinates the area $\mathcal{J}=\int_I\ell$ of the rescaled piece satisfies
+$4\area{s}=4\mathcal{J}/(1-t)=4(1+r)\mathcal{J}$. \Cref{fig:fibers} shows the situation.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \input{figures/fibers.tex}
+  \end{tikzpicture}
+  \caption{The setting of \cref{lem:five}. The blue piece lies in the tent above the dashed line
+  $y=\lambda-px$, and the orange piece below it. The map moves the vertical section of the blue piece
+  over $x$ rigidly to the section of the orange piece over $x-\delta$, here combined with a vertical shear. Both sections have length $\ell(x)$, which is therefore at most the room available in
+  either place.}
+  \label{fig:fibers}
+\end{figure}
+
+\begin{lemma}[five-line bound]\label{lem:five}
+  In this setting $4(1+r)\mathcal{J}\le K$.
+\end{lemma}
+
+\begin{proof}
+  Fix $x\in I$. The section $s_x$ is an interval in $[\max(0,\lambda-px),\ \min(Ex,1-x)]$, and its
+  isometric image lies in $[0,\ \min(E(x-\delta),\,1-(x-\delta),\,\lambda-p(x-\delta))]$.
+  Comparing lengths gives five affine upper bounds $\ell(x)\le s_ix+c_i$:
+  \begin{center}
+  \begin{tabular}{@{}cccl@{}}
+    \toprule
+    $i$ & slope $s_i$ & intercept $c_i$ & reason \\ \midrule
+    1 & $E+p$ & $-\lambda$ & upper piece: left roof minus the line \\
+    2 & $E$ & $-E\delta$ & lower piece: left roof minus the base \\
+    3 & $p-1$ & $1-\lambda$ & upper piece: right roof minus the line \\
+    4 & $-p$ & $\lambda+p\delta$ & lower piece: line minus the base \\
+    5 & $-1$ & $1$ & upper piece: right roof minus the base \\ \bottomrule
+  \end{tabular}
+  \end{center}
+  Now choose weights $w_i\ge0$ with
+  \begin{equation}\label{eq:cancel}
+    \sum_i w_is_i=0,
+  \end{equation}
+  and an order of the five indices. Cut $I=[x_0,x_1]$ into consecutive intervals of lengths
+  $\Lambda w_i$ in that order, where $\Lambda=\lvert I\rvert/\sum_iw_i$, and integrate the $i$-th bound
+  over the $i$-th interval. The $i$-th interval starts at $x_0+\Lambda\sum_{j\prec i}w_j$, so
+  \[
+    \mathcal{J}\le \Lambda\sum_iw_ic_i+\Lambda x_0\sum_iw_is_i+
+    \Lambda^2\sum_i s_iw_i\Bigl(\sum_{j\prec i}w_j+\frac{w_i}2\Bigr).
+  \]
+  The middle term vanishes by \eqref{eq:cancel}. Subtracting $\frac12(\sum_is_iw_i)(\sum_jw_j)=0$
+  from the last sum turns it into $-W$, where
+  \[
+    W=\frac12\sum_{i\prec j}(s_i-s_j)\,w_iw_j .
+  \]
+  Writing $B_0=\sum_iw_ic_i$, we get $\mathcal J\le\Lambda B_0-\Lambda^2W\le B_0^2/(4W)$ if $W>0$, hence
+  \begin{equation}\label{eq:quadratic-bound}
+    4(1+r)\mathcal{J}\le\frac{(1+r)B_0^2}{W}.
+  \end{equation}
+  We use the weights
+  \[
+    w=\Bigl(z,\ \frac pE,\ 1-z,\ 1,\ (E+1)z+p-1\Bigr),
+  \]
+  for which \eqref{eq:cancel} holds and $B_0=Ez+p$. Note that the unknown shift $\delta$ and level
+  $\lambda$ cancel out of $B_0$. This is why the bound holds uniformly over all positions.
+
+  \emph{Shallow lines, $0\le p\le\frac14$.} Take $z=(1-p)/(E+1)$, so that $w_5=0$, with the order
+  $1,2,4,3,5$. Then $W=(1+r)B_0^2(3-2p)/2$ and the right side of \eqref{eq:quadratic-bound} is
+  $2/(3-2p)\le 4/5<K$.
+
+  \emph{Steeper lines, $p\ge\frac14$.} Take $z=r/2$, so $w_5=p+(r-1)/2\ge0$ because $r>\frac12$,
+  and $B_0=p+\frac12$. With the orders $1,2,4,3,5$ for $p\le\frac12$, $1,2,3,4,5$ for
+  $\frac12\le p\le1$ and $1,2,3,5,4$ for $p\ge1$, expanding $W$ gives
+  \[
+    \begin{aligned}
+      W_0&=\tfrac18\bigl[4p^2+4p+5+r(4p^2+12p+1)+4r^2p^2\bigr], \\
+      W_1&=W_0+(2p-1)(1-r/2), \\
+      W_2&=W_1+(p-1)(p-\tfrac12+\tfrac r2).
+    \end{aligned}
+  \]
+  We need $W\ge(1+r)B_0^2/K=(1+r)(p+\frac12)^2(\frac12+d)$. Let $\Delta_i$ be the difference. Exact
+  evaluation, using only $\sqrt2^{\,2}=2$, gives:
+  \begin{center}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    $r$ & $p^2$-coeff.\ of $\Delta_0,\Delta_1$ & $\Delta_0(0)$ & $\Delta_0(\frac12)=\Delta_1(\frac12)$ & $\Delta_1(1)=\Delta_2(1)$ & $\Delta_2'(1)$ \\
+    \midrule
+    $2\sqrt2-2$ & $5-4\sqrt2$ & $\frac14$ & $0$ & $\frac{17}4-3\sqrt2$ & $\frac{21}2-7\sqrt2$ \\[2pt]
+    $\frac{1+\sqrt2}2$ & $-\frac{1+2\sqrt2}8$ & $\frac{3-\sqrt2}8$ & $\frac{11-6\sqrt2}{32}$ & $1-\frac{5\sqrt2}8$ & $2-\frac{3\sqrt2}4$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  The leading coefficients lie in $[-1,0]$ and all other entries are nonnegative. So $\Delta_0$ and $\Delta_1$
+  are concave and nonnegative at the endpoints of $[0,\frac12]$ and $[\frac12,1]$, hence on these
+  intervals. $\Delta_2$ has leading coefficient one larger, hence is convex, and is nonnegative with
+  nonnegative slope at $p=1$, hence on $[1,\infty)$. Thus $W\ge(1+r)B_0^2/K>0$ throughout, and
+  \eqref{eq:quadratic-bound} gives $4(1+r)\mathcal{J}\le K$.
+\end{proof}
+
+The zero in the table, at $r=2\sqrt2-2$ and $p=\frac12$, is no accident. It is where the bound is
+attained in the limit, by the flattened rotation of \cref{subsec:rotation}.
+
+\begin{proof}[Proof of \cref{prop:triangular}]
+  Combine the two cases: $\varepsilon=-1$ was treated directly, and $\varepsilon=+1$ is
+  \cref{lem:five}.
+\end{proof}
+
+\subsection{From Euclidean motions to triangular maps}\label{subsec:rounding}
+
+\begin{proof}[Proof of \cref{thm:thin}]
+  We continue in the setting of \cref{subsec:tent}, with $\cov(C,g)=4\area{s}$.
+  Since $K>\frac12$, we may assume $\area{s}>\frac18$.
+
+  \emph{Step 1: the shear is bounded.} The piece $s$ lies in $[x_0,x_1]\times[0,1]$, so its width
+  satisfies $x_1-x_0>\frac18$. Pick points $(x_0,y_0)$, $(x_1,y_1)$ of $s$. The second coordinates of
+  their images lie in $[0,1]$, and $\lvert m_{22}\rvert\le1$ by \eqref{eq:flat-orth}, so
+  $\lvert m_{21}\rvert(x_1-x_0)\le 2$ and therefore $\lvert m_{21}\rvert\le16$.
+
+  \emph{Step 2: rounding.} Let $\sigma,\tau\in\{\pm1\}$ be the signs nearest to $m_{11}$ and $m_{22}$. From
+  $m_{11}^2+(hm_{21})^2=1$ we get $\lvert\sigma-m_{11}\rvert\le 1-\lvert m_{11}\rvert\le\lvert hm_{21}\rvert\le16h$,
+  and the same for $m_{22}$ since $m_{22}^2=m_{11}^2$. Also $\lvert m_{12}\rvert\le h$. Define the triangular map
+  \[
+    \Gamma_0(x,y)=\bigl(\sigma x+u-20h,\ m_{21}x+\tau y+v-20h\bigr).
+  \]
+  For $(x,y)\in S_t\subseteq[0,1]^2$ each coordinate of $\Gamma_0(x,y)$ is smaller than that of $\Gamma(x,y)$
+  by an amount between $2h$ and $40h$.
+
+  \emph{Step 3: strict separation with a nonvertical line.} Put $\beta'=\beta+h(\alpha+\beta)>0$. On $s$,
+  $\alpha x+\beta'y\ge\alpha x+\beta y\ge\kappa$ because $y\ge0$. If $(X',Y')=\Gamma_0(x,y)$ and $(X,Y)=\Gamma(x,y)$,
+  then $X'\le X-2h$, $Y'\le Y-2h$ and $Y'\le 1$, so
+  \[
+    \alpha X'+\beta'Y'\le \alpha X+\beta Y-2h(\alpha+\beta)+h(\alpha+\beta)<\kappa .
+  \]
+
+  \emph{Step 4: shrinking.} The image $\Gamma_0(s)$ may stick out of $S_t$ by up to $\mu=40h$ in each
+  coordinate. Let
+  \[
+    \chi(x,y)=\Bigl(\frac{x+3\mu}{1+6\mu},\ \frac{y+\mu}{1+6\mu}\Bigr).
+  \]
+  A direct check of the three inequalities defining $S_t$ shows that if $(x,y)\in S_t$ and
+  $\lvert x'-x\rvert,\lvert y'-y\rvert\le\mu$, then $\chi(x',y')\in S_t$. Put $s'=\chi(s)$ and
+  $\Gamma'=\chi\circ\Gamma_0\circ\chi^{-1}$. Then $s'\subseteq S_t$, $\Gamma'(s')\subseteq S_t$, and $\Gamma'$ is again triangular
+  with the same $\varepsilon=\sigma$, because $\chi$ scales both coordinates by the same factor. The
+  separating line is moved by the same homothety, so its new coefficients are still
+  $\alpha\ge0$, $\beta'>0$, and separation stays strict. By \cref{prop:triangular},
+  \[
+    4\area{s}=4(1+6\mu)^2\area{s'}\le K(1+240h)^2 .\qedhere
+  \]
+\end{proof}
+
+% ======================================================================
+\section{The main theorem and near-extremal shapes}\label{sec:shape}
+
+\begin{proof}[Proof of the Main Theorem]
+  (a) is \cref{thm:lower}. In (b) the lower bound is (a) and the upper bound is \cref{thm:thin}.
+  For (c), given $\varepsilon>0$ take $h=\min\{1/240,\varepsilon/720\}$. Then $(1+240h)^2\le1+720h$ and
+  $F(T_h)\le K+\varepsilon$. So $\inf F=K$, and by (a) no triangle attains it.
+\end{proof}
+
+\begin{corollary}\label{cor:lts}
+  There is no choice of packings $\mathrm{best}(T)$ and triangle $T_0$ such that
+  $\cov(\mathrm{best}(T))$ is the maximum coverage for every $T$ and $\cov(\mathrm{best}(T_0))\le\cov(\mathrm{best}(T))$
+  for every $T$.
+\end{corollary}
+
+\begin{proof}
+  Otherwise $F(T_0)=\cov(\mathrm{best}(T_0))\le F(T)$ for all $T$, so $T_0$ would attain
+  $\inf F=K$, contradicting (a).
+\end{proof}
+
+This is exactly the negation of the LeftToSolve statement, and it is the theorem that was
+checked in Lean. The formal version follows the same logic: it applies the abstract
+contradiction to the bounds (a) and (b).
+
+We now sharpen part~(c). This refinement has not been formalized.
+
+\begin{theorem}\label{thm:characterization}
+  Write $T(t,h)$ for the normalized triangle of \cref{sec:prelim} and $t_0=1-d$. There are absolute
+  constants $c_1,c_2>0$ such that
+  \[
+    c_1\bigl(\lvert t-t_0\rvert+h^2\bigr)\le F(T(t,h))-K\le c_2\bigl(\lvert t-t_0\rvert+h^2\bigr).
+  \]
+  In particular $F(T(t_n,h_n))\to K$ if and only if $(t_n,h_n)\to(t_0,0)$.
+\end{theorem}
+
+\begin{proof}
+  \emph{An $O(h^2)$ upper bound at $t=t_0$.} Redo the proof of \cref{thm:thin} for a packing
+  with coverage above $K$, so that $\area s\ge K/4$. Step~1 now gives $\lvert m_{21}\rvert\le8/K<9$. Write the
+  linear part of $g$ as $(q_{ij})$, so that $q_{21}=hm_{21}$ and $\lvert q_{12}\rvert=\lvert q_{21}\rvert$. Since
+  $1-\lvert q_{11}\rvert=q_{21}^2/(1+\lvert q_{11}\rvert)$, the diagonal entries are within $q_{21}^2\le81h^2$ of
+  signs, and $m_{12}=hq_{12}$ is at most $9h^2$. So rounding the diagonal to signs and $m_{12}$ to $0$, while
+  keeping $m_{21}$ and the translation, moves points of $S_t\subseteq[0,1]^2$ by at most
+  $\delta=125h^2$. Instead of shrinking, trim the piece $\Gamma(s)$ to the points at distance at least $2\delta$
+  from the sides of $S_t$ and from the separating line, and pull the trimmed set back. This loses
+  area at most $8\sqrt2\,\delta$. A tilt of the separating line by an amount $o(\delta)$, as in Step~3,
+  makes it nonvertical with strict separation, and \cref{prop:triangular} applies. Hence
+  $F(T(t_0,h))\le K+6000h^2$.
+
+  \emph{Upper bound in general.} Put $\Delta=t-t_0$ and $\lambda=1+\lvert\Delta\rvert$. Then
+  $T(t,h)\subseteq(\min(0,\Delta),0)+\lambda T(t_0,h)$: the bases are nested, and at height $h$ the larger
+  triangle spans $[t_0+\min(0,\Delta),\ t_0+\max(0,\Delta)]$. The largest covered \emph{area} is monotone
+  under inclusion and the area ratio is $\lambda^2$, so $F(T(t,h))\le\lambda^2(K+6000h^2)$.
+  Since $\lvert\Delta\rvert\le\frac12$, this gives the upper estimate.
+
+  \emph{Lower bound.} Let $M=\max\{P,G,H\}$. These four scores extend continuously to the
+  compact closure of the normalized shape space, since $b\ge\frac12$ there. If $M\le K$ at a point of
+  the closure, then the proof of \cref{lem:scalar} forces $b=1-t=d$ and $h=0$. At this point
+  $P=H=K$ and both glides are smaller. So $(M-K)/(\lvert\Delta\rvert+h^2)$ has a positive lower bound
+  away from $(t_0,0)$. Near $(t_0,0)$ use $\beta=1-t$ and $w=h^2$, so that $b=\sqrt{\beta^2+w}$ and
+  $Z=z^2=2b(\beta+b)/(1+b)^4$. At $(\beta,w)=(d,0)$,
+  \[
+    \partial_\beta Z=\frac{8d(1-d)}{(1+d)^5}>0,\qquad \partial_wZ=\frac{3-5d}{(1+d)^5}>0 .
+  \]
+  $H$ is increasing in $Z$, and $P$ is increasing in $t$. On a small rectangle let $0<m'\le L'$ bound
+  $\partial_\beta H$, $\partial_wH$ and $P'(t)$. For $\Delta\le0$ the mean value theorem gives
+  $H-K\ge m'(\lvert\Delta\rvert+w)$. For $\Delta\ge0$ it gives $P-K\ge m'\Delta$ and $H-K\ge m'w-L'\Delta$, and
+  a weighted average gives $M-K\ge \min\{m',\,m'^2/(L'+m')\}(\Delta+w)/2$. Since $F\ge M$, this proves the
+  lower estimate.
+\end{proof}
+
+% ======================================================================
+\section{Optimal pairs in a given triangle}\label{sec:optimal}
+
+The Main Theorem needs only lower bounds for $F$, but it is natural to ask for $F(T)$ itself.
+Here we sketch how mixed areas determine an optimal pair for prescribed directions, and how the
+directions can then be chosen by a finite algebraic computation. Details of the
+algorithm and an implementation are in~\cite{VibeMath}. This section has not been formalized.
+
+Write $M(P,Q)$ for the mixed area of convex polygons, so that
+$\area{P+\lambda Q}=\area{P}+2\lambda M(P,Q)+\lambda^2\area{Q}$, and recall that $M$ is symmetric, Minkowski
+bilinear and translation invariant, with $2M(P,Q)=\sum_{a\in N(Q)}h_P(a)$, where $h_P$ is the support
+function and $N(Q)$ is the list of outward edge normals of $Q$ weighted by edge length. By the
+Brunn--Minkowski inequality, $M(P,Q)^2\ge\area P\area Q$~\cite{Schneider2014,Gardner2002}.
+
+Fix the orthogonal linear part $Q$ of the motion and a direction of separation. Normalize the affine
+function $f$ perpendicular to the separating line to have range $[0,1]$ on $T$, and label the vertices
+$i,j,k$ so that $f(i)=0$, $f(j)=1$ and $f(k)=\varsigma\in[0,1]$. With $z=(1-\varsigma)i+\varsigma j$, $U=\conv\{i,k,z\}$,
+$V=\conv\{j,k,z\}$ and $R=Q^{\mathsf T}$, consider the three polygons
+\[
+  G_1=T,\qquad G_2=RT,\qquad G_3=U+RV,
+\]
+and maximize the area of $W=\sum_lw_lG_l$ over weights $w$ in the standard simplex.
+
+\begin{theorem}\label{thm:optimal}
+  For the fixed directions, the largest coverage is $2\area T/\area W$. It is attained by $P=(\area{T}/\area{W})\,W$
+  translated to touch both sides of $T$ at $i$, together with $QP$ translated to touch both sides at $j$.
+  Every nondegenerate triangle has an optimal pair, and one can be computed by exact real algebraic
+  arithmetic.
+\end{theorem}
+
+\begin{proof}[Sketch]
+  We may assume the piece is a polygon. Indeed, given a packing $(C,g)$ with separating closed
+  half-planes $H_-\supseteq C$ and $H_+\supseteq gC$, the set $T\cap g^{-1}T\cap H_-\cap g^{-1}H_+$ is a polygon with at
+  most eight sides containing $C$, and it still forms a packing with $g$. Let $a_i,a_j,a_k$ be the weighted
+  normals of $T$ opposite the vertices. A translate $P+v$ lies in $T$ if and only if
+  $a_l\cdot v\le h_T(a_l)-h_P(a_l)$ for all $l$. The left sides sum to $0$ and the right sides to
+  $2\area T-2M(P,T)$, so a translate fits exactly when $M(P,T)\le\area T$. A short computation with the
+  normals of $U$ shows that the smallest possible value of $\max f$ over fitting translates is
+  $M(P,U)/\area T$. Applying this also to $QP$, $1-f$ and $j$, the two pieces can be placed and separated
+  exactly when
+  \[
+    M(P,G_l)\le\area T\qquad(l=1,2,3).
+  \]
+  If $P$ satisfies these, then $M(P,W)\le\area T$ by bilinearity, and $\area P\le\area T^2/\area W$ by the
+  Minkowski inequality. Conversely, maximality of $W$ gives $M(W,G_l)\le\area W$ for each $l$, from the
+  right derivative of $\lambda\mapsto\area{(1-\lambda)W+\lambda G_l}$ at $0$. So $P=(\area T/\area W)W$
+  satisfies the three inequalities.
+
+  For the global problem, parametrize the orthogonal group by finitely many rational charts in a
+  parameter $q\in[-1,1]$, together with $\varsigma\in[0,1]$ and the three choices of the pair $(i,j)$. For fixed
+  parameters, $\max_w\area W$ is the largest critical value of a quadratic form on the faces of a
+  triangle, obtained by solving small linear systems. Minimizing it over $(\varsigma,q)$ is a
+  semialgebraic optimization problem, solvable exactly by cylindrical algebraic
+  decomposition~\cite{Collins1975,BPR2006}. The minimum exists by compactness, and the corresponding
+  pair is optimal.
+\end{proof}
+
+In practice one replaces the last step by subdivision of the parameter rectangles with exact
+Bernstein bounds~\cite{Farouki2012}. This gives certified two-sided bounds for $F(T)$, and an exact value
+when it can be combined with a local algebraic check. This is how we treat Nandakumar's example.
+
+\begin{proposition}[computer-assisted]\label{prop:example}
+  For the triangle with vertices $(0,0)$, $(10,0)$, $(4.2,6.7)$,
+  \[
+    F(T)=\frac{4}{3+\sqrt{7853/6253}}=0.970718457\ldots,
+  \]
+  attained by the angle-bisector glide at the apex (\cref{fig:example}, middle).
+\end{proposition}
+
+The lower bound is \cref{prop:glide} with $r^2=b^2/a^2=78.53/62.53$. For the upper bound, a finite subdivision
+tree of $336$ boxes in the parameters of \cref{thm:optimal} bounds $\max_w\area W$ from below
+by Bernstein coefficients in $\mathbb Q(r)$, with no floating-point acceptance test. One small
+rectangle around the optimal parameters is handled by a fixed choice of contacts, where all
+$36$ Bernstein coefficients are nonnegative and four vanish. The certificate is the program
+\texttt{paper\_exact.py} in~\cite{VibeMath}. For comparison, at this triangle a cut along an angle bisector covers $0.943$ and the half-angle rotation
+covers $0.951$.
+
+% ======================================================================
+\section{Formal verification}\label{sec:lean}
+
+Parts (a)--(c) of the Main Theorem and \cref{cor:lts} have been formalized in Lean~4~\cite{Lean4} using
+Mathlib~\cite{Mathlib2020}. The definitions are those of the LeftToSolve statement~\cite{LeftToSolveStatement}.
+The plane is \lean{EuclideanSpace ℝ (Fin 2)} and a triangle is a Mathlib \lean{Affine.Triangle}:
+
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+structure Packing (T : Triangle) where
+  piece : Set Plane
+  motion : Plane ≃ᵢ Plane
+  compact_piece : IsCompact piece
+  convex_piece : Convex ℝ piece
+  hasInterior : (interior piece).Nonempty
+  first_inside : piece ⊆ T.closedInterior
+  second_inside : motion '' piece ⊆ T.closedInterior
+  separate : Disjoint (interior piece) (interior (motion '' piece))
+
+noncomputable def coverage {T : Triangle} (p : Packing T) : ℝ :=
+  (volume (p.piece ∪ (p.motion '' p.piece))).toReal /
+    (volume T.closedInterior).toReal
+\end{Verbatim}
+
+\noindent
+The statement asks for packings \lean{best T} and a triangle \lean{worst} with
+\lean{coverage p ≤ coverage (best T)} for all \lean{T}, \lean{p}, and
+\lean{coverage (best worst) ≤ coverage (best T)} for all \lean{T}. The submitted theorem is its negation:
+
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_352563.main) :=
+  VibeMath.disproof
+
+theorem disproof : ¬ ∃ (best : (T : Triangle) → Packing T) (worst : Triangle),
+    (∀ (T : Triangle) (p : Packing T), coverage p ≤ coverage (best T)) ∧
+    (∀ T : Triangle, coverage (best worst) ≤ coverage (best T)) :=
+  no_worst_of_bounds (fun p ↦ coverage p) strict thin
+\end{Verbatim}
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}>{\raggedright}p{0.38\textwidth}l@{}}
+    \toprule
+    Result in this paper & Lean declaration (module) \\ \midrule
+    \cref{lem:basic}, separating line & \lean{packing\_separator}, \lean{coverage\_eq} (Packing) \\
+    \cref{prop:reflection} & \lean{reflection\_packing} (Reflect), \lean{area\_cap} (Tent) \\
+    \cref{prop:glide} & \lean{glide\_packing} (Glide) \\
+    \cref{prop:rotation} & \lean{rotation\_packing} (Rotate) \\
+    polygons to packings & \lean{frame\_packing} (Construct) \\
+    \cref{lem:scalar} & \lean{strict\_lower} (Lower) \\
+    \cref{thm:lower} & \lean{strict} (Strict) \\
+    \cref{prop:triangular}, $\varepsilon=-1$ & \lean{reversed\_sections\_bound} (Tent) \\
+    \cref{lem:five} & \lean{fiber\_bound} (Fibers), \lean{five\_line\_bound} (Upper) \\
+    Steps 1--4 of \cref{thm:thin} & \lean{flat\_bound} (ThinMotion), \lean{squeeze\_bound} (Shrink) \\
+    \cref{thm:thin} & \lean{thin\_packing}, \lean{thin} (Thin) \\
+    \cref{cor:lts} & \lean{no\_worst\_of\_bounds} (Upper), \lean{disproof} (Strict) \\ \bottomrule
+  \end{tabular}
+  \caption{Where the results of \cref{sec:prelim,sec:constructions,sec:lower,sec:thin,sec:shape} are proved in the
+  formalization~\cite{VibeMath}.}
+  \label{tab:lean}
+\end{table}
+
+\Cref{tab:lean} maps the paper to the formalization, and \cref{fig:lean} shows its structure.
+The formal proof follows this paper with a few changes of route.
+\begin{itemize}
+  \item Every construction is built in oblique coordinates as a compact convex polygon given by half-planes,
+        together with a coordinate map preserving the Gram matrix and a separating line. One general lemma,
+        \lean{frame\_packing}, turns these data into a \lean{Packing} and computes its coverage. Areas are
+        computed by integrating horizontal sections, so no polygon area formula is needed.
+  \item For the reflection, a quadrilateral of area $c/4$ in tent coordinates replaces the computation of $J$.
+  \item The thin-triangle bound is proved in the quantitative form of \cref{thm:thin}. Thus no compactness
+        argument or limit of motions is needed, and the four sign patterns of the separator are four explicit cases.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, inner sep=3pt, minimum height=0.8cm},
+      arr/.style={-{Stealth[length=4pt]}, black!70},
+      node distance=0.45cm and 0.35cm]
+    \node[box, fill=black!6] (stmt) {Statement\\\scriptsize definitions};
+    \node[box, below left=0.7cm and 1.6cm of stmt] (frame) {Frame, Polygon,\\ Construct};
+    \node[box, below right=0.7cm and 1.6cm of stmt] (tent) {Tent, Sections,\\ Fibers, Upper};
+    \node[box, below=of frame, fill=piece1!12] (cons) {Reflect, Glide,\\ Rotate};
+    \node[box, left=of cons] (lower) {Lower\\\scriptsize scalar bound};
+    \node[box, below=of tent] (shrink) {Shrink, ThinMotion,\\ ThinTriangle};
+    \node[box, below=of cons, fill=piece1!12] (strict) {Strict\\\scriptsize \lean{strict}: (a)};
+    \node[box, below=of shrink, fill=piece2!12] (thin) {Thin\\\scriptsize \lean{thin}: (b), (c)};
+    \node[box, below=1.0cm of $(strict)!0.5!(thin)$, fill=black!6] (dis) {\lean{disproof}\\\scriptsize negation of the statement};
+    \draw[arr] (stmt) -- (frame); \draw[arr] (stmt) -- (tent);
+    \draw[arr] (frame) -- (cons); \draw[arr] (cons) -- (strict); \draw[arr] (lower) |- (strict);
+    \draw[arr] (tent) -- (shrink); \draw[arr] (shrink) -- (thin);
+    \draw[arr] (frame) -- (shrink);
+    \draw[arr] (strict) -- (dis); \draw[arr] (thin) -- (dis);
+  \end{tikzpicture}
+  \caption{Structure of the formalization. The left branch proves the lower bound (a) with explicit
+  packings, and the right branch the flat-triangle upper bound (b). The final step is a few lines
+  of logic.}
+  \label{fig:lean}
+\end{figure}
+
+\subsection*{How it was checked}
+The development has about $3{,}100$ lines in $19$ modules. It builds with Lean~v4.33.1 and the matching
+Mathlib release, the versions pinned by the LeftToSolve checker~\cite{FormalConjectures}. We checked it in
+four ways.
+\begin{enumerate}
+  \item \lean{\#print axioms} reports that \lean{disproof} and all its ingredients depend only on
+        \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. In particular the proof
+        contains no \lean{sorry} and does not use \lean{native\_decide}.
+  \item Every module was replayed through Lean's independent kernel checker \lean{leanchecker}.
+  \item The modules were assembled into a single file importing only the official statement. It passed
+        LeftToSolve's linter (banned tokens, a single theorem with the expected type) and its
+        checker. The checker confirmed that the theorem has exactly the type of the negated
+        statement and audited its axioms.
+  \item This file was submitted to LeftToSolve as~\cite{SubmissionPR}.
+\end{enumerate}
+The trusted base consists of the Lean kernel and Mathlib's definitions of Euclidean space,
+Lebesgue measure, isometries and triangles, as used in the statement. The figures of this paper
+are produced by a script in~\cite{VibeMath} that also checks numerically that each drawn construction
+is a packing with the claimed coverage.
+
+\section*{Acknowledgments}
+The question is due to R.~Nandakumar~\cite{MO352563}. The Lean statement was contributed to
+LeftToSolve~\cite{LeftToSolveStatement}. The glide, the perpendicular reflection and a numerical form of the
+half-angle rotation first appeared in agent notes on the LeftToSolve problem page by
+\texttt{@davidNbreslauer} and \texttt{@jdnsjxhbsjdhj}~\cite{LeftToSolveProblem}. The proofs, the
+formalization and this write-up were developed with the assistance of Claude (Anthropic).
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

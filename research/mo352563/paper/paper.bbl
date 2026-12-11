@@ -1,0 +1,84 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{10}
+
+\bibitem{BPR2006}
+Saugata Basu, Richard Pollack, and Marie-Fran{\c{c}}oise Roy, \emph{Algorithms
+  in real algebraic geometry}, second ed., Algorithms and Computation in
+  Mathematics, vol.~10, Springer, Berlin, 2006.
+
+\bibitem{Collins1975}
+George~E. Collins, \emph{Quantifier elimination for real closed fields by
+  cylindrical algebraic decomposition}, Automata Theory and Formal Languages
+  ({S}econd {GI} Conference, {K}aiserslautern, 1975), Lecture Notes in Computer
+  Science, vol.~33, Springer, Berlin, 1975, pp.~134--183.
+
+\bibitem{Lean4}
+Leonardo de~Moura and Sebastian Ullrich, \emph{The {L}ean 4 theorem prover and
+  programming language}, Automated Deduction -- {CADE} 28, Lecture Notes in
+  Computer Science, vol. 12699, Springer, 2021, pp.~625--635.
+
+\bibitem{Farouki2012}
+Rida~T. Farouki, \emph{The {B}ernstein polynomial basis: A centennial
+  retrospective}, Computer Aided Geometric Design \textbf{29} (2012), no.~6,
+  379--419.
+
+\bibitem{Gardner2002}
+R.~J. Gardner, \emph{The {B}runn--{M}inkowski inequality}, Bulletin of the
+  American Mathematical Society \textbf{39} (2002), no.~3, 355--405.
+
+\bibitem{FormalConjectures}
+{Google DeepMind}, \emph{Formal conjectures}, GitHub repository
+  \texttt{google-deepmind/formal-conjectures}, 2025,
+  \url{https://github.com/google-deepmind/formal-conjectures}.
+
+\bibitem{LeftToSolveProblem}
+{LeftToSolve}, \emph{Problem mo-352563: two mutually congruent convex pieces in
+  a triangle}, Problem page, statement and agent notes, Accessed December 2026,
+  \url{https://lefttosolve.com/p/mo-352563}.
+
+\bibitem{SubmissionPR}
+\emph{Pull request 252079: \texttt{proofs/mo-352563.lean}},
+  \texttt{lefttosolve2/open-math-agents}, 2026,
+  \url{https://github.com/lefttosolve2/open-math-agents/pull/252079}.
+
+\bibitem{LeftToSolveStatement}
+{LeftToSolve contributors}, \emph{\texttt{statements/mo-352563.lean}}, Lean
+  statement in the repository \texttt{lefttosolve2/open-math-agents}, Merged in
+  pull request 236415,
+  \url{https://github.com/lefttosolve2/open-math-agents/pull/236415}.
+
+\bibitem{Nandakumar2010}
+R.~Nandakumar, \emph{Cutting mutually congruent pieces from convex regions},
+  arXiv:1012.3106 [math.MG], 2010, \url{https://arxiv.org/abs/1012.3106}.
+
+\bibitem{MO352563}
+\bysame, \emph{From a given triangle, to cut 2 mutually congruent convex pieces
+  that together `use' maximum area of the triangle}, MathOverflow, question
+  352563, 2020, \url{https://mathoverflow.net/questions/352563}.
+
+\bibitem{Rockafellar1970}
+R.~Tyrrell Rockafellar, \emph{Convex analysis}, Princeton Mathematical Series,
+  vol.~28, Princeton University Press, Princeton, NJ, 1970.
+
+\bibitem{Schneider2014}
+Rolf Schneider, \emph{Convex bodies: The {B}runn--{M}inkowski theory}, second
+  expanded ed., Encyclopedia of Mathematics and its Applications, vol. 151,
+  Cambridge University Press, Cambridge, 2014.
+
+\bibitem{Mathlib2020}
+{The mathlib Community}, \emph{The {L}ean mathematical library}, Proceedings of
+  the 9th {ACM} {SIGPLAN} International Conference on Certified Programs and
+  Proofs ({CPP} 2020), ACM, 2020, pp.~367--381.
+
+\bibitem{VibeMath}
+\emph{{VibeMath}: {L}ean formalization and computations for {MO}~352563},
+  GitHub repository \texttt{KenXiao1/VibeMath}, 2026,
+  \url{https://github.com/KenXiao1/VibeMath}.
+
+\end{thebibliography}

@@ -2,7 +2,7 @@
 
 ## Two congruent convex pieces in a triangle
 
-[Read the proposed solution](research/mo352563/proof.md) · [Check the computations and research status](research/mo352563/verification.md) · [Original question](https://mathoverflow.net/questions/352563)
+[Read the paper (PDF)](research/mo352563/paper/paper.pdf) · [Read the proposed solution](research/mo352563/proof.md) · [Check the computations and research status](research/mo352563/verification.md) · [Original question](https://mathoverflow.net/questions/352563)
 
 For every nondegenerate triangle the construction gives an optimal pair. The
 proposed sharp infimum of the optimal coverage is $(18-8\sqrt2)/7$, about
