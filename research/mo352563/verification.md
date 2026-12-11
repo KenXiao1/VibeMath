@@ -120,7 +120,7 @@ uv run --locked python research/mo352563/paper_exact.py
 uv run --locked python research/mo352563/solver.py .42 .67 --gap 1e-12 --vertices
 lake build
 lake env lean research/mo352563/Audit.lean
-lake env leanchecker VibeMath.Strict
+lake env leanchecker -v VibeMath
 python3 research/mo352563/submission/assemble.py . research/mo352563/submission/mo-352563.lean
 ```
 
@@ -175,8 +175,8 @@ These sample enclosures illustrate the limit. Section 4 proves it independently.
   interval-integrable profile dominated by the five affine functions.
   [Upper.lean](../../VibeMath/Upper.lean) checks the slope inequalities and the
   logical contradiction **conditional on** strict lower and arbitrarily close
-  upper bounds. The audit reports only `propext`, `Classical.choice`, and
-  `Quot.sound` for the four checked theorems.
+  upper bounds. [Strict.lean](../../VibeMath/Strict.lean) supplies the two
+  geometric hypotheses for the statement's own coverage function.
 * **The disproof is formalized.** `VibeMath.disproof` in
   [Strict.lean](../../VibeMath/Strict.lean) proves the negation of the
   LeftToSolve statement. It combines `strict` (every triangle has a packing
@@ -208,5 +208,46 @@ These sample enclosures illustrate the limit. Section 4 proves it independently.
   [mo-352563.lean](submission/mo-352563.lean) passed `tools/oma.sh check`.
   Its statement guard confirmed the exact target. It was submitted as
   [lefttosolve2/open-math-agents#252079](https://github.com/lefttosolve2/open-math-agents/pull/252079).
-* The statement asks only about a worst triangle. The mixed-area algorithm and
-  the exact optimality of the constructions remain paper proofs.
+* The upstream proposition asks for maximizing packings in every triangle and
+  a triangle attaining the least optimal coverage. Nonattainment disproves the
+  proposition. The construction of a maximizer for each fixed triangle is in
+  [Section 1 of the manuscript](proof.md#1-constructing-the-two-pieces-for-a-given-triangle).
+
+## Independent audit of the submitted proof on December 10, 2026
+
+The file on PR #252079 has SHA-256
+`be00f15536c5b062811bd47e2af6de1d61794c4975a5171f01543a81e6879c4a`.
+Reassembling the modules reproduced its 127,572 bytes exactly. The project
+definitions of `Triangle`, `Packing` and `coverage` matched the upstream
+declarations byte for byte. [Submitted file at the audited commit](https://github.com/KenXiao1/open-math-agents/blob/31e397ac3dbbf7e3fceaea847d58055e0e60fd96/proofs/mo-352563.lean)
+· [Upstream statement](https://github.com/lefttosolve2/open-math-agents/blob/55c791c2ece3f6cb9f68cc196e88a9569b7d6ed6/statements/mo-352563.lean)
+
+Two fresh builds used Lean 4.33.1 and the pinned dependency caches. The project
+built from source and `leanchecker -v VibeMath` replayed all 20 project modules.
+In a separate checkout of formal-conjectures at `9097e2f90e66`, the official
+`tools/check.sh proofs/mo-352563.lean` rebuilt the upstream statement and
+returned `accepted` locally. The guard matched `OMA.disproof` to the exact
+negation of `OMA.S_mo_352563.main`. The transitive axiom report contained only
+`propext`, `Classical.choice` and `Quot.sound`. The single-file proof also
+passed a separate Lean kernel replay.
+
+The following checks compiled against both the project and the submitted
+file. They can be rerun with `lake env lean research/mo352563/Audit.lean`.
+[Lean audit](Audit.lean)
+
+* Define each triangle's optimal coverage as the supremum over its actual
+  packings. The set is nonempty and bounded above by one. `sharp_unattained`
+  proves that $(18-8\sqrt{2})/7$ is the greatest lower bound of these suprema
+  and lies outside their range. `quantitative_upper_bound` checks that the
+  supremum for height $h>0$ in the specified thin family is at most
+  $((18-8\sqrt{2})/7)(1+240h)^2$.
+* Closing a convex region with nonempty interior yields a valid compact
+  packing with the same isometry and the same union area. A convex region
+  with empty interior and its congruent copy have union area zero. This
+  accounts for arbitrary inclusion or omission of boundary points in the
+  original question.
+* The submission's introductory comment and the opening comment of
+  `Rotate.lean` describe a full vertex angle. In the side-and-bisector basis
+  the formal map sends the side displacement $(1,0)$ to $(0,1)$, so it turns
+  through half the vertex angle. The audit checks this identity directly.
+  The isometry and area calculation use the displayed map.
