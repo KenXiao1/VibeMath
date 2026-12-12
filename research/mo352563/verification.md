@@ -1,5 +1,90 @@
 # MO-352563 verification record
 
+## Formal solution for each input triangle, December 12, 2026
+
+[`VibeMath.solution`](../../VibeMath/Solution.lean) proves that the two
+constructed hulls maximize combined area in every nondegenerate triangle.
+The sharp infimum of their coverage is $(18-8\sqrt{2})/7$, and no triangle
+attains it. This includes the positive fixed-triangle result that the earlier
+disproof alone did not establish. The formalization now covers the theorem in
+*Optimal pairs in a given triangle* and the exact selection procedure in
+[Section 1](proof.md#1-constructing-the-two-pieces-for-a-given-triangle).
+The PDF's account of the Lean development predates this extension.
+
+### What to inspect
+
+All names in the table are relative to `VibeMath.MixedArea` unless qualified.
+
+| Question | Lean evidence |
+|---|---|
+| What pair is returned? | [`maximizingPair`](../../VibeMath/Optimal.lean) is a `Packing T` with a specified motion, containment, convexity, nonempty interior and disjoint interiors. [`Directions.output_hulls`](../../VibeMath/Output.lean) identifies both sets with the hulls of explicit lists of $3^4=81$ points, allowing repetitions. |
+| How do the translations work? | [`Directions.fits_iff`](../../VibeMath/Anchoring.lean) characterizes feasibility by three inequalities. [`Directions.fixed_optimum`](../../VibeMath/FixedDirections.lean) gives $2\lvert T\rvert/\lvert W\rvert$ and optimality among actual packings with the prescribed orthogonal part and separator direction. `maximizingPair_contacts` gives the four contacts on side segments in the selected order of the input vertices. |
+| Why is the area bound sharp? | [`VibeMath.TriangleSum.area_add_enclosed`](../../VibeMath/TriangleSum.lean) and [`VibeMath.TriangleSum.area_add_right`](../../VibeMath/TriangleGauge.lean) give the area polynomial for adding a triangle, including the segment case. [`weighted_optimal`](../../VibeMath/MixedArea.lean) combines the first variation and Brunn–Minkowski to prove that the scaled Minkowski sum attains the bound. |
+| How are weights chosen? | [`Directions.gram_vertex`](../../VibeMath/Vertices.lean) computes the matrix from vertex supports. [`Faces.singular_reduction` and `Faces.bestWeights_max`](../../VibeMath/WeightSolver.lean) show that the seven face systems suffice, including singular systems and ties. |
+| Why do the sampled directions suffice? | [`chart_covers`](../../VibeMath/OrthogonalCharts.lean) covers all packings, including reflections and endpoint separators. [`continuous_value`](../../VibeMath/Continuity.lean) gives compact attainment. [`Exact.trials_complete`](../../VibeMath/Optimal.lean) shows that one of the finitely many samples realizes the global minimum over all twelve charts. |
+| How is the minimum found? | [`Exact.decideBelow`](../../VibeMath/ChartTests.lean) turns simultaneous bounds on all retained scores into polynomial sign tests. [`VibeMath.Algebraic.project_spec`](../../VibeMath/Algebraic/Projection.lean) lifts matching sign data, accounting for vanishing leading coefficients. [`VibeMath.Algebraic.minimum_sample`](../../VibeMath/Algebraic/Selection.lean) proves completeness of root and interval sampling, including isolated feasibility at equality. |
+| What is certified about the output? | [`maximizingPair_optimal`, `maximizingPair_formula` and `optimal_for_any_minimizer`](../../VibeMath/Optimal.lean) verify the universal comparison, $2C/v$ from the vertex data, and independence of ties. [`algebraic_output` and `exact_solution`](../../VibeMath/AlgebraicOutput.lean) prove algebraicity of the coverage and coordinates over the input field. |
+| Which competitors count? | [`VibeMath.extend_congruence`](../../VibeMath/Congruence.lean) extends a distance-preserving bijection between subsets to a plane isometry. [`VibeMath.optimal_hulls`](../../VibeMath/Regions.lean) compares the **sum of areas** for all admissible pairs, including lower-dimensional sets and sets with arbitrary boundary points omitted. |
+| Where is the infimum? | [`VibeMath.best_coverage_limit`](../../VibeMath/Solution.lean) proves convergence for positive heights tending to zero at apex abscissa $1-d$. [`VibeMath.Audit.optimum_eq`](Audit.lean) identifies the coverage of the constructed pair with the independently defined supremum over packings. |
+
+The geometric proof works directly with compact convex bodies. It does not
+require the auxiliary eight-side enlargement in the paper. The root procedure
+is a finite mathematical construction using exact comparisons, univariate
+real roots and choices on finite sets. The Lean definitions are
+`noncomputable`. The [Python solver](solver.py) implements the separate
+certified subdivision algorithm. The finer stability result in Section 4.4
+and the example calculation in Section 5 are outside the Lean theorem.
+
+[BrunnMinkowski.lean](../../VibeMath/Isoperimetric/BrunnMinkowski.lean)
+adapts Jonathan Ho's [Isoperimetric](https://github.com/hojonathanho/isoperimetric/tree/29768f8beeaf17295cdf3853d37da35d7e2b0a5f)
+under its [Apache 2.0 license](../../VibeMath/Isoperimetric/LICENSE).
+The adaptation combines the required proofs and updates measure, integral
+and measurability arguments for Mathlib 4.33.1. The inequality is proved in
+Lean and included in the kernel replay.
+
+### Reproduction and submission status
+
+A fresh build of the staged Lean sources used the committed Lake manifest and
+cached dependencies. The kernel replay covered all 51 imported project modules,
+including the root. [Audit.lean](Audit.lean) prints the axiom sets of 47 named
+results and checks every declaration in the project modules, including auxiliary
+declarations. All 1,561 declarations passed the allowlist of `propext`,
+`Classical.choice` and `Quot.sound`. A negative control removing `Quot.sound`
+from a temporary copy of the allowlist made the audit fail as expected.
+
+The [combined file](submission/mo-352563.lean) has 383,707 bytes and SHA-256
+`294700f7d651de77aacff4cfe4f8adf8f61bcae1b010b77018b43f114c6474b9`.
+It combines 49 source modules, replaces the local definitions with the
+[official statement](https://github.com/lefttosolve2/open-math-agents/blob/0962264de882457732e64fdefe307b13cc85a1e5/statements/mo-352563.lean)
+and adds the target declaration. At formal-conjectures
+[`9097e2f90e66`](https://github.com/google-deepmind/formal-conjectures/commit/9097e2f90e66d2f6244209cb1c07f7120d17ec53)
+the [official checker](https://github.com/lefttosolve2/open-math-agents/blob/0962264de882457732e64fdefe307b13cc85a1e5/tools/check.sh)
+returned `accepted` locally. The guard matched `OMA.disproof` to the negation of
+`OMA.S_mo_352563.main`. An independent compile and kernel replay of this file
+also passed. Importing it in place of `VibeMath` in the audit produced identical
+results for all 47 named checks. The extra check of `OMA.disproof` and all
+1,476 declarations in the assembled module passed the same axiom allowlist.
+
+The compact version now describes the rotation through half a vertex angle in
+both the introduction and [Rotate.lean](../../VibeMath/Rotate.lean). These are
+the only two changes from the original submission in this mode. Its SHA-256 is
+`a399d33b130e999f8d88499799c69469654565f443f925bd0024e4bec36e01c5`.
+It also passed the official local checker and separate kernel replay.
+
+[PR #252079](https://github.com/lefttosolve2/open-math-agents/pull/252079)
+was the original disproof submission. The [copy on upstream main](https://github.com/lefttosolve2/open-math-agents/blob/0962264de882457732e64fdefe307b13cc85a1e5/proofs/mo-352563.lean)
+was merged through [PR #259913](https://github.com/lefttosolve2/open-math-agents/pull/259913).
+Its header credits the earlier PR. It contains the disproof only.
+The [replacement rule](https://github.com/lefttosolve2/open-math-agents/blob/0962264de882457732e64fdefe307b13cc85a1e5/tools/prooflen.py)
+requires a shorter proof. The combined construction is therefore distributed
+as a supplement. The local checker result above concerns the combined file.
+
+The seven geometry tests, two assembly tests, 19 Wolfram checks, lattice and
+continuous searches and exact example certificate were rerun. The rational
+solver at $(0.42,0.67)$ reached the requested $10^{-12}$ gap in 544 boxes.
+The reconstruction discrepancy for the historical pentagons remains as
+described below. No numerical result is used in the Lean proof.
+
 ## STEP 0 on December 9–10, 2026
 
 Before proof work or experiments, I looked for a solution of both the unrestricted
@@ -124,7 +209,10 @@ lake env leanchecker -v VibeMath
 python3 research/mo352563/submission/assemble.py . research/mo352563/submission/mo-352563.lean
 ```
 
-The last command rebuilds the single submitted file from the modules.
+The last command regenerates the [combined file](submission/mo-352563.lean).
+To rebuild just the earlier disproof with the two half-angle comments fixed,
+add `--disproof-only` and use a different output path. For example, run
+`python3 research/mo352563/submission/assemble.py --disproof-only . /tmp/short.lean`.
 
 With a local Wolfram installation the independent symbolic checks run with
 `wolframscript -file research/mo352563/verify.wls`.
@@ -165,6 +253,7 @@ These sample enclosures illustrate the limit. Section 4 proves it independently.
   first variation, box bounds and budget behavior. Shapely and SciPy checks use
   floating point. FLINT rationals and the ordered quadratic field in SymPy decide
   the example certificate without floating-point comparisons.
+  Two further [tests](test_submission.py) check generation of both proof files.
 * The Wolfram script runs 19 algebraic checks, including the pentagon offsets,
   every slope regime for both orientations of the thin limit, and the
   derivatives used to characterize minimizing sequences.
@@ -204,8 +293,8 @@ These sample enclosures illustrate the limit. Section 4 proves it independently.
   for the disproof and its parts. Every project module also replays through
   `leanchecker`. The project uses Lean v4.33.1 and Mathlib v4.33.1, the
   versions of the LeftToSolve checker (formal-conjectures `9097e2f90e66`).
-  On December 10, 2026 the single-file
-  [mo-352563.lean](submission/mo-352563.lean) passed `tools/oma.sh check`.
+  On December 10, 2026 the original single-file
+  disproof passed `tools/oma.sh check`.
   Its statement guard confirmed the exact target. It was submitted as
   [lefttosolve2/open-math-agents#252079](https://github.com/lefttosolve2/open-math-agents/pull/252079).
 * The upstream proposition asks for maximizing packings in every triangle and
@@ -215,7 +304,7 @@ These sample enclosures illustrate the limit. Section 4 proves it independently.
 
 ## Independent audit of the submitted proof on December 10, 2026
 
-The file on PR #252079 has SHA-256
+The original file on PR #252079 had SHA-256
 `be00f15536c5b062811bd47e2af6de1d61794c4975a5171f01543a81e6879c4a`.
 Reassembling the modules reproduced its 127,572 bytes exactly. The project
 definitions of `Triangle`, `Packing` and `coverage` matched the upstream
@@ -246,8 +335,8 @@ file. They can be rerun with `lake env lean research/mo352563/Audit.lean`.
   with empty interior and its congruent copy have union area zero. This
   accounts for arbitrary inclusion or omission of boundary points in the
   original question.
-* The submission's introductory comment and the opening comment of
-  `Rotate.lean` describe a full vertex angle. In the side-and-bisector basis
+* The original submission's introductory comment and the opening comment of
+  `Rotate.lean` described a full vertex angle. In the side-and-bisector basis
   the formal map sends the side displacement $(1,0)$ to $(0,1)$, so it turns
   through half the vertex angle. The audit checks this identity directly.
   The isometry and area calculation use the displayed map.

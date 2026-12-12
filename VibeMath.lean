@@ -10,3 +10,4 @@ public import VibeMath.Glide
 public import VibeMath.Rotate
 public import VibeMath.Reflect
 public import VibeMath.Strict
+public import VibeMath.Solution

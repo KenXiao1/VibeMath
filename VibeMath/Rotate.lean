@@ -8,7 +8,7 @@ public import VibeMath.Glide
 At a vertex with sides `1` and `b ≤ 1` and angle `θ`, take coordinates along the longer side
 and along the bisector, both of the longer side's length. With `D = 2 cos (θ / 2)` the triangle
 is `D x + y ≥ 0, y ≥ 0, x + p y ≤ 1` where `p = (1 + b) / (D b)`, and the rotation about the
-vertex by `θ` composed with a translation, `(x, y) ↦ (k - y, x + D y - (1 + D) k)`, carries the
+vertex by `θ / 2` composed with a translation, `(x, y) ↦ (k - y, x + D y - (1 + D) k)`, carries the
 pentagon below to a copy on the other side of the line `x = k`.
 -/
 
