@@ -18,4 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: leanprover/lean-action@v1
+      - name: Audit MO-352563 statements and axiom dependencies
+        run: lake env lean research/mo352563/Audit.lean
+      - name: Replay every VibeMath module in the Lean kernel
+        # Each parallel replay loads its own Mathlib environment.
+        run: LEAN_NUM_THREADS=1 lake env leanchecker -v VibeMath
+      - name: Check that the LeftToSolve proof matches the Lean sources
+        run: |
+          submission=research/mo352563/submission
+          python3 "$submission/assemble.py" . "$RUNNER_TEMP/mo-352563.lean"
+          cmp "$submission/mo-352563.lean" "$RUNNER_TEMP/mo-352563.lean"
+      # The docgen action always deploys to Pages on push.
       - uses: leanprover-community/docgen-action@v1
+        if: github.event_name == 'push' && github.event.repository.has_pages

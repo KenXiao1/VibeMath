@@ -76,8 +76,11 @@ was the original disproof submission. The [copy on upstream main](https://github
 was merged through [PR #259913](https://github.com/lefttosolve2/open-math-agents/pull/259913).
 Its header credits the earlier PR. It contains the disproof only.
 The [replacement rule](https://github.com/lefttosolve2/open-math-agents/blob/0962264de882457732e64fdefe307b13cc85a1e5/tools/prooflen.py)
-requires a shorter proof. The combined construction is therefore distributed
-as a supplement. The local checker result above concerns the combined file.
+requires a shorter proof. The [supplement on the original PR](https://github.com/lefttosolve2/open-math-agents/pull/252079#issuecomment-7647225369)
+links the combined file at its verified commit and records its checksum.
+The [wiki entry](https://wiki.lefttosolve.com/api/lemmas/98c8ac1ba88a5a0e3c7a)
+contains the final theorem module. The local checker result above concerns the
+full combined file.
 
 The seven geometry tests, two assembly tests, 19 Wolfram checks, lattice and
 continuous searches and exact example certificate were rerun. The rational
@@ -205,11 +208,14 @@ uv run --locked python research/mo352563/paper_exact.py
 uv run --locked python research/mo352563/solver.py .42 .67 --gap 1e-12 --vertices
 lake build
 lake env lean research/mo352563/Audit.lean
-lake env leanchecker -v VibeMath
+LEAN_NUM_THREADS=1 lake env leanchecker -v VibeMath
 python3 research/mo352563/submission/assemble.py . research/mo352563/submission/mo-352563.lean
 ```
 
-The last command regenerates the [combined file](submission/mo-352563.lean).
+The single worker limits peak memory while replaying all project modules.
+The [CI workflow](../../.github/workflows/lean_action_ci.yml) runs the audit and
+kernel replay, then checks that reassembling the proof reproduces the committed
+file byte for byte. The last command above regenerates the [combined file](submission/mo-352563.lean).
 To rebuild just the earlier disproof with the two half-angle comments fixed,
 add `--disproof-only` and use a different output path. For example, run
 `python3 research/mo352563/submission/assemble.py --disproof-only . /tmp/short.lean`.

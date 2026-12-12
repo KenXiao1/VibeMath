@@ -56,5 +56,5 @@ in Section 4.4 and the example certificate use separate arguments.
 ```sh
 lake build
 lake env lean research/mo352563/Audit.lean
-lake env leanchecker -v VibeMath
+LEAN_NUM_THREADS=1 lake env leanchecker -v VibeMath
 ```
