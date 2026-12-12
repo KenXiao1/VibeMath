@@ -3,14 +3,14 @@
 \documentclass[11pt]{amsart}
 
 \usepackage[no-math]{fontspec}
-\setmonofont{JuliaMono-Regular.ttf}[Scale=MatchLowercase]
+\setmonofont{JuliaMono-Regular.ttf}[Scale=MatchLowercase,ItalicFont=JuliaMono-RegularItalic.ttf]
 \usepackage{amssymb,mathtools,amsthm}
 \usepackage[margin=1.15in]{geometry}
 \usepackage{graphicx,booktabs,array,enumitem}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,fit}
 \usepackage{fancyvrb}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
 \usepackage[capitalize,nameinlink]{cleveref}
 
 \definecolor{piece1}{HTML}{257DE0}
@@ -34,8 +34,8 @@
 \newcommand{\lean}[1]{\texttt{#1}}
 
 \title[There is no worst triangle]{Two congruent convex pieces in a triangle:\\ there is no worst triangle}
-% TODO: replace with the author's name and affiliation.
-\author{Author Name}
+
+\author{Fucheng Xiao}
 \date{December 2026}
 
 
@@ -112,7 +112,7 @@ For $h>0$ let $T_h$ be the flat triangle with vertices $(0,0)$, $(1,0)$, $(1-d,h
     \item Every nondegenerate triangle $T$ satisfies $F(T)>K$.
     \item For every $h>0$, $\;K<F(T_h)\le K(1+240h)^2$.
     \item Consequently $\inf_T F(T)=K$ and the infimum is not attained. There is no worst
-          triangle. The supremum of the wasted fraction is $1-K=(8\sqrt2-11)/7\approx4.4816\%$,
+          triangle. The supremum of the wasted fraction is $1-K=(8\sqrt2-11)/7\approx4.48155\%$,
           and it is not attained either.
   \end{enumerate}
 \end{maintheorem}
@@ -123,7 +123,7 @@ triangle, is true (\cref{thm:optimal}). It is the worst triangle that fails to e
 We have verified (a)--(c), and the negation of the formal statement, in the Lean~4 proof
 assistant~\cite{Lean4} with Mathlib~\cite{Mathlib2020}. See \cref{sec:lean}.
 
-\subsection*{Where does $K$ come from?}
+\subsection*{Where does \texorpdfstring{$K$}{K} come from?}
 Normalize a triangle so that its longest side is the segment from $(0,0)$ to $(1,0)$ and its
 third vertex is $(t,h)$ with $0<t\le\frac12$, $h>0$.
 \Cref{fig:landscape} shows, for every such shape, the best coverage among the three
@@ -135,7 +135,9 @@ covers $2/(3-2t)$. A rotation by half the angle at the vertex $(1,0)$ covers an 
 $8b/(1+6b+b^2)$ as $h\to0$, where $b=1-t$ is the length of the shorter side at
 $(1,0)$ in the limit. The first expression decreases in $b$ and the second
 increases. They cross where $7b^2-2b-1=0$, that is, at $b=d$, with common value $K$.
-For $h>0$ the rotation does strictly better than its limit, so $K$ is never reached.
+For $t$ near $1-d$ and sufficiently small $h>0$, the rotation improves on its flat limit
+by the derivative calculation in the proof of \cref{thm:characterization}. The global strict
+bound follows in \cref{sec:lower}.
 The real difficulty is the converse: in the flat limit
 \emph{no} packing whatsoever does better than these two. This is \cref{sec:thin}.
 
@@ -230,8 +232,9 @@ Each construction gives an explicit convex polygon $C$ and isometry $g$.
 \subsection{Perpendicular reflection}\label{subsec:reflection}
 
 Let $\rho_c(x,y)=(c-x,y)$ be the reflection in the vertical line $x=c/2$. The set
-$T\cap\rho_cT$ is convex and symmetric under $\rho_c$, so its two halves on either side of
-the line $x=c/2$ form a packing whose coverage is the overlap fraction
+$T\cap\rho_cT$ is convex and symmetric under $\rho_c$. For $0<c<2$ it has nonempty
+interior, so its two halves on either side of $x=c/2$ form a packing. Its coverage is
+the overlap fraction, which we define for all $c\in\R$ by
 \[
   J(c) = \frac{\area{T\cap \rho_c T}}{\area T}.
 \]
@@ -254,8 +257,7 @@ See \cref{fig:reflection}.
   \]
   If $c>1$, replacing $c$ by $1$ decreases $\lvert1-c-Xv\rvert$ for every $v\in[0,1]$.
   If $c<1-X$, replacing $c$ by $1-X$ does the same. So it suffices to take
-  $c\in[1-X,1]$. If $X=0$ the integrand is $(c-v)_+$ on $[0,c]$ and $(2-c-v)_+$ beyond, and the
-  claim is immediate. If $X>0$, the absolute value changes sign at
+  $c\in[1-X,1]$. If $X=0$ this leaves only $c=1$, for which $J(1)=1=P$. If $X>0$, the absolute value changes sign at
   $v_0=(1-c)/X$ and the integrand vanishes from $v_1=(2-c)/(1+X)\le 1$ on. On $[0,v_0]$ the integrand is
   $c-(1-X)v$ and on $[v_0,v_1]$ it is $2-c-(1+X)v$. Both are continuous, so
   differentiating under the integral gives
@@ -273,7 +275,8 @@ See \cref{fig:reflection}.
   \end{tikzpicture}
   \caption{Perpendicular reflection for $t=0.3$, $h=0.75$. The dashed triangle is the mirror
   image $\rho_cT$, and $T\cap\rho_cT$ is split by its axis of symmetry $x=c/2$. With
-  $c=2/(3-2t)$ the coverage is exactly $c$.}
+  $c=2/(3-2t)$ the coverage is exactly $c$. This calculation also applies when,
+  as here, the base is shorter than another side.}
   \label{fig:reflection}
 \end{figure}
 
@@ -285,7 +288,7 @@ $\{u\ge0,\ v\ge0,\ u+v/r\le1\}$. Put
 \[
   k=\frac{r-1}{r+3}
 \]
-and let $C$ be the pentagon with vertices
+and let $C$ be the convex hull of the points
 \begin{equation}\label{eq:glide-vertices}
   (0,0),\quad (1,0),\quad \Bigl(\frac{r+2}{r+3},\frac{r}{r+3}\Bigr),\quad
   \Bigl(\frac{2}{r+3},\frac{r+1}{r+3}\Bigr),\quad (0,k).
@@ -329,8 +332,8 @@ along $e'$, a glide reflection. See \cref{fig:glide}.
 \end{figure}
 
 When the two sides at the vertex are equal ($r=1$, $k=0$) this is the familiar cut along the
-axis of symmetry of an isosceles triangle. Compared with simply cutting $T$ along the bisector,
-which covers $2/(1+r)$, the glide trims both pieces into pentagons that fit better.
+axis of symmetry of an isosceles triangle. For $r>1$, the smaller triangle cut off by the
+bisector and its reflection cover $2/(1+r)$. The two glide pentagons cover more.
 
 \subsection{Half-angle rotation}\label{subsec:rotation}
 
@@ -349,7 +352,7 @@ In the coordinates $B+xe_0+ye_1$ let
 \[
   C=\bigl\{(x,y):\ y\ge0,\ \max\{k,\,(D+1)k-Dy\}\le x\le\min\{1-py,\,L-my\}\bigr\},
 \]
-a pentagon, and let $g(B+xe_0+ye_1)=B+(x-k)e_1+(y-k)e_2$. Since the pairs $(e_0,e_1)$ and
+a polygon with at most five sides, and let $g(B+xe_0+ye_1)=B+(x-k)e_1+(y-k)e_2$. Since the pairs $(e_0,e_1)$ and
 $(e_1,e_2)$ have the same Gram matrix and orientation, $g$ is a rotation, by the half-angle $\theta$
 (\cref{fig:rotation}).
 
@@ -378,7 +381,7 @@ $(e_1,e_2)$ have the same Gram matrix and orientation, $g$ is a rotation, by the
   \[
     I=\frac{(1-k)^2}{2p}-\frac{Dk^2}{2}-\frac{(1-L)^2}{2(p-m)}=\frac{D^2b^2}{N}.
   \]
-  The basis $(e_0,e_1)$ has determinant $\sin\theta$ and $\area T=\frac12 b\sin2\theta=\frac12Db\sin\theta$,
+  The basis $(e_0,e_1)$ has $\lvert\det(e_0,e_1)\rvert=\sin\theta$ and $\area T=\frac12 b\sin2\theta=\frac12Db\sin\theta$,
   so the coverage is $2I\sin\theta\big/\bigl(\tfrac12Db\sin\theta\bigr)=4Db/N$.
   The expression for $z^2$ is \eqref{eq:D}.
 \end{proof}
@@ -470,8 +473,8 @@ The lower bound in part (b) is \cref{thm:lower}. Note what this says: as $T_h$ f
 \emph{no} packing, of any shape and with any motion, does better than the
 reflection and the rotation. The proof has three steps.
 \begin{enumerate}
-  \item Stretch $T_h$ vertically to a fixed triangle. Euclidean motions become maps that are,
-        up to $O(h)$, ``triangular'': they move every vertical line rigidly onto a vertical line
+  \item Stretch $T_h$ vertically to a fixed triangle. For packings of coverage greater
+        than $\tfrac12$, the transformed motions are, up to $O(h)$, ``triangular'': they move every vertical line rigidly onto a vertical line
         (\cref{subsec:tent}).
   \item Bound packings by triangular maps exactly, using vertical sections
         (\cref{subsec:triangular}). This is where $K$ appears.
@@ -494,8 +497,8 @@ send $S_{1-d}$ and $S_d$ onto $T_h$. \Cref{fig:thin} shows the effect of the str
   \end{tikzpicture}
   \caption{Top: the flat triangle $T_h$ for $h=0.12$ with the reflection packing, which covers
   exactly $K$, since $2/(3-2t)=K$ for $t=1-d$. Bottom: the same picture stretched vertically.
-  The stretch is not an isometry, but it turns every Euclidean motion of $T_h$ into an almost
-  triangular map of a fixed tent.}
+  For packings of coverage greater than $\tfrac12$, the transformed motion is close to a
+  triangular map on the fixed tent when $h$ is small.}
   \label{fig:thin}
 \end{figure}
 
@@ -514,8 +517,9 @@ $\Gamma(x,y)=(m_{11}x+m_{12}y+u,\ m_{21}x+m_{22}y+v)$, and orthogonality of the 
 \begin{equation}\label{eq:flat-orth}
   m_{11}^2+h^2m_{21}^2=1,\qquad m_{12}^2+h^2m_{22}^2=h^2,\qquad m_{11}m_{12}+h^2m_{21}m_{22}=0 .
 \end{equation}
-These imply $m_{22}^2=m_{11}^2$. As $h\to0$, $m_{12}\to0$ and $m_{11},m_{22}$ tend to $\pm1$, but
-$m_{21}$, a vertical shear, can be large a priori. The limiting maps are
+Thus $m_{22}^2=m_{11}^2$ and $\lvert m_{12}\rvert\le h$. For coverage above $\tfrac12$,
+Step~1 below gives $\lvert m_{21}\rvert\le16$, so $\lvert m_{11}\rvert,\lvert m_{22}\rvert\to1$ as
+$h\to0$. We compare $\Gamma$ to maps of the form
 \[
   (x,y)\longmapsto(\varepsilon x+u,\ w(x,y)),\qquad \varepsilon=\pm1,\qquad \lvert w(x,y)-w(x,y')\rvert=\lvert y-y'\rvert,
 \]
@@ -745,15 +749,18 @@ We now sharpen part~(c). This refinement has not been formalized.
 \begin{proof}
   \emph{An $O(h^2)$ upper bound at $t=t_0$.} Redo the proof of \cref{thm:thin} for a packing
   with coverage above $K$, so that $\area s\ge K/4$. Step~1 now gives $\lvert m_{21}\rvert\le8/K<9$. Write the
-  linear part of $g$ as $(q_{ij})$, so that $q_{21}=hm_{21}$ and $\lvert q_{12}\rvert=\lvert q_{21}\rvert$. Since
+  linear part of $g$ as $(q_{ij})$. In either frame,
+  $\lvert q_{12}\rvert=\lvert q_{21}\rvert=h\lvert m_{21}\rvert$. Since
   $1-\lvert q_{11}\rvert=q_{21}^2/(1+\lvert q_{11}\rvert)$, the diagonal entries are within $q_{21}^2\le81h^2$ of
-  signs, and $m_{12}=hq_{12}$ is at most $9h^2$. So rounding the diagonal to signs and $m_{12}$ to $0$, while
+  signs, and $\lvert m_{12}\rvert=h\lvert q_{12}\rvert\le9h^2$. So rounding the diagonal to signs and $m_{12}$ to $0$, while
   keeping $m_{21}$ and the translation, moves points of $S_t\subseteq[0,1]^2$ by at most
   $\delta=125h^2$. Instead of shrinking, trim the piece $\Gamma(s)$ to the points at distance at least $2\delta$
-  from the sides of $S_t$ and from the separating line, and pull the trimmed set back. This loses
-  area at most $8\sqrt2\,\delta$. A tilt of the separating line by an amount $o(\delta)$, as in Step~3,
-  makes it nonvertical with strict separation, and \cref{prop:triangular} applies. Hence
-  $F(T(t_0,h))\le K+6000h^2$.
+  from the sides of $S_t$ and from the separating line, and pull the trimmed set back to $s'$.
+  The four strips have width $2\delta$ and section lengths at most $\sqrt2$, so
+  $\area{s}\le\area{s'}+8\sqrt2\,\delta$. After rounding, a small increase in $\beta$ as in
+  Step~3 preserves strict separation on the lower side and makes the line nonvertical.
+  Thus $4\area{s'}\le K$ by \cref{prop:triangular} or trivially if $s'$ is empty. Hence
+  $F(T(t_0,h))\le K+32\sqrt2\,\delta\le K+6000h^2$.
 
   \emph{Upper bound in general.} Put $\Delta=t-t_0$ and $\lambda=1+\lvert\Delta\rvert$. Then
   $T(t,h)\subseteq(\min(0,\Delta),0)+\lambda T(t_0,h)$: the bases are nested, and at height $h$ the larger
@@ -780,10 +787,11 @@ We now sharpen part~(c). This refinement has not been formalized.
 % ======================================================================
 \section{Optimal pairs in a given triangle}\label{sec:optimal}
 
-The Main Theorem needs only lower bounds for $F$, but it is natural to ask for $F(T)$ itself.
+We now turn from the infimum of $F$ to the value of $F(T)$ in each triangle.
 Here we sketch how mixed areas determine an optimal pair for prescribed directions, and how the
 directions can then be chosen by a finite algebraic computation. Details of the
-algorithm and an implementation are in~\cite{VibeMath}. This section has not been formalized.
+algorithm and an implementation are in~\cite{VibeMath}. The Lean development now covers
+\cref{thm:optimal}. The certificate for \cref{prop:example} is a separate computation.
 
 Write $M(P,Q)$ for the mixed area of convex polygons, so that
 $\area{P+\lambda Q}=\area{P}+2\lambda M(P,Q)+\lambda^2\area{Q}$, and recall that $M$ is symmetric, Minkowski
@@ -792,7 +800,8 @@ function and $N(Q)$ is the list of outward edge normals of $Q$ weighted by edge 
 Brunn--Minkowski inequality, $M(P,Q)^2\ge\area P\area Q$~\cite{Schneider2014,Gardner2002}.
 
 Fix the orthogonal linear part $Q$ of the motion and a direction of separation. Normalize the affine
-function $f$ perpendicular to the separating line to have range $[0,1]$ on $T$, and label the vertices
+function $f$ normal to the separating line to have range $[0,1]$ on $T$, with the first
+piece on the low side. Label the vertices
 $i,j,k$ so that $f(i)=0$, $f(j)=1$ and $f(k)=\varsigma\in[0,1]$. With $z=(1-\varsigma)i+\varsigma j$, $U=\conv\{i,k,z\}$,
 $V=\conv\{j,k,z\}$ and $R=Q^{\mathsf T}$, consider the three polygons
 \[
@@ -804,7 +813,8 @@ and maximize the area of $W=\sum_lw_lG_l$ over weights $w$ in the standard simpl
   For the fixed directions, the largest coverage is $2\area T/\area W$. It is attained by $P=(\area{T}/\area{W})\,W$
   translated to touch both sides of $T$ at $i$, together with $QP$ translated to touch both sides at $j$.
   Every nondegenerate triangle has an optimal pair, and one can be computed by exact real algebraic
-  arithmetic.
+  arithmetic over the field generated by the input coordinates, with exact sign tests
+  and real root isolation.
 \end{theorem}
 
 \begin{proof}[Sketch]
@@ -813,9 +823,12 @@ and maximize the area of $W=\sum_lw_lG_l$ over weights $w$ in the standard simpl
   most eight sides containing $C$, and it still forms a packing with $g$. Let $a_i,a_j,a_k$ be the weighted
   normals of $T$ opposite the vertices. A translate $P+v$ lies in $T$ if and only if
   $a_l\cdot v\le h_T(a_l)-h_P(a_l)$ for all $l$. The left sides sum to $0$ and the right sides to
-  $2\area T-2M(P,T)$, so a translate fits exactly when $M(P,T)\le\area T$. A short computation with the
-  normals of $U$ shows that the smallest possible value of $\max f$ over fitting translates is
-  $M(P,U)/\area T$. Applying this also to $QP$, $1-f$ and $j$, the two pieces can be placed and separated
+  $2\area T-2M(P,T)$. Thus a translate fits exactly when $M(P,T)\le\area T$, since
+  we can impose equality on both sides through $i$. As $2\area T\nabla f=-a_j-\varsigma a_k$,
+  this placement minimizes $\max f$. The weighted normals of $U$ are
+  $a_j,\varsigma a_k,2\area T\nabla f$ (a segment contributes two opposite normals).
+  Relative to $i$, the first two supports vanish, so the minimum is $M(P,U)/\area T$.
+  Applying this also to $QP$, $1-f$ and $j$, the two pieces can be placed and separated
   exactly when
   \[
     M(P,G_l)\le\area T\qquad(l=1,2,3).
@@ -826,7 +839,9 @@ and maximize the area of $W=\sum_lw_lG_l$ over weights $w$ in the standard simpl
   satisfies the three inequalities.
 
   For the global problem, parametrize the orthogonal group by finitely many rational charts in a
-  parameter $q\in[-1,1]$, together with $\varsigma\in[0,1]$ and the three choices of the pair $(i,j)$. For fixed
+  parameter $q\in[-1,1]$, together with $\varsigma\in[0,1]$ and one ordering of each of the
+  three vertex pairs. Swapping the pieces replaces $f$ by $1-f$ and $Q$ by $Q^{-1}$,
+  so these choices suffice. For fixed
   parameters, $\max_w\area W$ is the largest critical value of a quadratic form on the faces of a
   triangle, obtained by solving small linear systems. Minimizing it over $(\varsigma,q)$ is a
   semialgebraic optimization problem, solvable exactly by cylindrical algebraic
@@ -861,7 +876,7 @@ Parts (a)--(c) of the Main Theorem and \cref{cor:lts} have been formalized in Le
 Mathlib~\cite{Mathlib2020}. The definitions are those of the LeftToSolve statement~\cite{LeftToSolveStatement}.
 The plane is \lean{EuclideanSpace ℝ (Fin 2)} and a triangle is a Mathlib \lean{Affine.Triangle}:
 
-\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt,samepage=true]
 structure Packing (T : Triangle) where
   piece : Set Plane
   motion : Plane ≃ᵢ Plane
@@ -880,9 +895,9 @@ noncomputable def coverage {T : Triangle} (p : Packing T) : ℝ :=
 \noindent
 The statement asks for packings \lean{best T} and a triangle \lean{worst} with
 \lean{coverage p ≤ coverage (best T)} for all \lean{T}, \lean{p}, and
-\lean{coverage (best worst) ≤ coverage (best T)} for all \lean{T}. The submitted theorem is its negation:
+\lean{coverage (best worst) ≤ coverage (best T)} for all \lean{T}. The original submission proves its negation as follows.
 
-\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt,samepage=true]
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_352563.main) :=
   VibeMath.disproof
 
@@ -899,7 +914,7 @@ theorem disproof : ¬ ∃ (best : (T : Triangle) → Packing T) (worst : Triangl
     \toprule
     Result in this paper & Lean declaration (module) \\ \midrule
     \cref{lem:basic}, separating line & \lean{packing\_separator}, \lean{coverage\_eq} (Packing) \\
-    \cref{prop:reflection} & \lean{reflection\_packing} (Reflect), \lean{area\_cap} (Tent) \\
+    \cref{prop:reflection} & \lean{reflection\_packing} (Reflect), \lean{reflection\_bound} (Reflection) \\
     \cref{prop:glide} & \lean{glide\_packing} (Glide) \\
     \cref{prop:rotation} & \lean{rotation\_packing} (Rotate) \\
     polygons to packings & \lean{frame\_packing} (Construct) \\
@@ -911,8 +926,7 @@ theorem disproof : ¬ ∃ (best : (T : Triangle) → Packing T) (worst : Triangl
     \cref{thm:thin} & \lean{thin\_packing}, \lean{thin} (Thin) \\
     \cref{cor:lts} & \lean{no\_worst\_of\_bounds} (Upper), \lean{disproof} (Strict) \\ \bottomrule
   \end{tabular}
-  \caption{Where the results of \cref{sec:prelim,sec:constructions,sec:lower,sec:thin,sec:shape} are proved in the
-  formalization~\cite{VibeMath}.}
+  \caption{Lean declarations used in the original disproof~\cite{VibeMath}.}
   \label{tab:lean}
 \end{table}
 
@@ -949,27 +963,36 @@ The formal proof follows this paper with a few changes of route.
     \draw[arr] (frame) -- (shrink);
     \draw[arr] (strict) -- (dis); \draw[arr] (thin) -- (dis);
   \end{tikzpicture}
-  \caption{Structure of the formalization. The left branch proves the lower bound (a) with explicit
+  \caption{Structure of the original disproof. The left branch proves the lower bound (a) with explicit
   packings, and the right branch the flat-triangle upper bound (b). The final step is a few lines
   of logic.}
   \label{fig:lean}
 \end{figure}
 
 \subsection*{How it was checked}
-The development has about $3{,}100$ lines in $19$ modules. It builds with Lean~v4.33.1 and the matching
+The original disproof has about $3{,}100$ lines in $19$ modules. It builds with Lean~v4.33.1 and the matching
 Mathlib release, the versions pinned by the LeftToSolve checker~\cite{FormalConjectures}. We checked it in
 four ways.
 \begin{enumerate}
   \item \lean{\#print axioms} reports that \lean{disproof} and all its ingredients depend only on
         \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. In particular the proof
         contains no \lean{sorry} and does not use \lean{native\_decide}.
-  \item Every module was replayed through Lean's independent kernel checker \lean{leanchecker}.
+  \item The tool \lean{leanchecker} replayed the compiled declarations through Lean's kernel.
   \item The modules were assembled into a single file importing only the official statement. It passed
         LeftToSolve's linter (banned tokens, a single theorem with the expected type) and its
         checker. The checker confirmed that the theorem has exactly the type of the negated
         statement and audited its axioms.
   \item This file was submitted to LeftToSolve as~\cite{SubmissionPR}.
 \end{enumerate}
+
+The extended development also proves \cref{thm:optimal}.
+In the namespace \lean{VibeMath.MixedArea}, \lean{Directions.fixed\_optimum} treats fixed
+directions and \lean{maximizingPair\_optimal} proves global optimality.
+The construction uses finite sets of real roots and interval samples. Its Lean definitions are
+noncomputable. The theorem \lean{VibeMath.solution} combines the algebraic construction
+with the sharp infimum and nonattainment. The combined proof file defines
+\lean{OMA.disproof} using \lean{VibeMath.disproof\_of\_solution}.
+
 The trusted base consists of the Lean kernel and Mathlib's definitions of Euclidean space,
 Lebesgue measure, isometries and triangles, as used in the statement. The figures of this paper
 are produced by a script in~\cite{VibeMath} that also checks numerically that each drawn construction
@@ -980,8 +1003,9 @@ The question is due to R.~Nandakumar~\cite{MO352563}. The Lean statement was con
 LeftToSolve~\cite{LeftToSolveStatement}. The glide, the perpendicular reflection and a numerical form of the
 half-angle rotation first appeared in agent notes on the LeftToSolve problem page by
 \texttt{@davidNbreslauer} and \texttt{@jdnsjxhbsjdhj}~\cite{LeftToSolveProblem}. The proofs, the
-formalization and this write-up were developed with the assistance of Claude (Anthropic).
+formalization and this write-up were developed with the assistance of ChatGPT (OpenAI) and Claude (Anthropic).
 
+\Urlmuskip=0mu plus 1mu\relax
 \bibliographystyle{amsplain}
 \bibliography{refs}
 
