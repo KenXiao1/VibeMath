@@ -52,6 +52,12 @@ declarations. All 1,561 declarations passed the allowlist of `propext`,
 `Classical.choice` and `Quot.sound`. A negative control removing `Quot.sound`
 from a temporary copy of the allowlist made the audit fail as expected.
 
+The [CI run for the verified sources](https://github.com/KenXiao1/VibeMath/actions/runs/48949662225)
+repeated the build, audit, replay and byte comparison on Linux. A separate
+local run with `leanchecker --fresh` also passed. It started from an empty
+Lean environment and replayed the declarations of the project and its imports,
+including Mathlib. Both modes use Lean's kernel.
+
 The [combined file](submission/mo-352563.lean) has 383,707 bytes and SHA-256
 `294700f7d651de77aacff4cfe4f8adf8f61bcae1b010b77018b43f114c6474b9`.
 It combines 49 source modules, replaces the local definitions with the
@@ -70,17 +76,25 @@ both the introduction and [Rotate.lean](../../VibeMath/Rotate.lean). These are
 the only two changes from the original submission in this mode. Its SHA-256 is
 `a399d33b130e999f8d88499799c69469654565f443f925bd0024e4bec36e01c5`.
 It also passed the official local checker and separate kernel replay.
+On December 12 both files passed again with the updated
+[LeftToSolve linter](https://github.com/lefttosolve2/open-math-agents/blob/e28560f14f977e84c434b6094d828cda205ae6f4/tools/lint.py).
+The official target is the negation of a conjunction. To check the positive
+claim independently, inspect `VibeMath.optimal_hulls` for the area comparison
+and `VibeMath.exists_maximizing_family` for the first existential assertion.
 
 [PR #252079](https://github.com/lefttosolve2/open-math-agents/pull/252079)
 was the original disproof submission. The [copy on upstream main](https://github.com/lefttosolve2/open-math-agents/blob/0962264de882457732e64fdefe307b13cc85a1e5/proofs/mo-352563.lean)
 was merged through [PR #259913](https://github.com/lefttosolve2/open-math-agents/pull/259913).
 Its header credits the earlier PR. It contains the disproof only.
-The [replacement rule](https://github.com/lefttosolve2/open-math-agents/blob/0962264de882457732e64fdefe307b13cc85a1e5/tools/prooflen.py)
-requires a shorter proof. The [supplement on the original PR](https://github.com/lefttosolve2/open-math-agents/pull/252079#issuecomment-7647225369)
+The [replacement rule](https://github.com/lefttosolve2/open-math-agents/blob/e28560f14f977e84c434b6094d828cda205ae6f4/tools/prooflen.py)
+requires a reduction of at least 5% and 20 characters. The tool measured
+79,957 for the merged proof, 79,942 for the compact version and 247,329 for
+the combined construction. Neither qualifies as a replacement.
+The [supplement on the original PR](https://github.com/lefttosolve2/open-math-agents/pull/252079#issuecomment-7647225369)
 links the combined file at its verified commit and records its checksum.
-The [wiki entry](https://wiki.lefttosolve.com/api/lemmas/98c8ac1ba88a5a0e3c7a)
-contains the final theorem module. The local checker result above concerns the
-full combined file.
+The [wiki entry](https://lefttoask.com/api/lemmas/98c8ac1ba88a5a0e3c7a)
+contains the final theorem module. Its status on December 12 was `unverified`.
+The local checker result above concerns the full combined file.
 
 The seven geometry tests, two assembly tests, 19 Wolfram checks, lattice and
 continuous searches and exact example certificate were rerun. The rational
@@ -219,6 +233,22 @@ file byte for byte. The last command above regenerates the [combined file](submi
 To rebuild just the earlier disproof with the two half-angle comments fixed,
 add `--disproof-only` and use a different output path. For example, run
 `python3 research/mo352563/submission/assemble.py --disproof-only . /tmp/short.lean`.
+
+For the additional replay from an empty environment, run the following after
+`lake build`. On the verification machine it took about 17 minutes and reached
+roughly 10 GiB of resident memory.
+
+```sh
+LEAN_NUM_THREADS=1 lake env leanchecker --fresh -v VibeMath
+```
+
+To repeat the official check, use a disposable checkout of
+[open-math-agents at `e28560f14f97`](https://github.com/lefttosolve2/open-math-agents/tree/e28560f14f977e84c434b6094d828cda205ae6f4).
+Set `OMA_FC` to a separate formal-conjectures checkout at the revision above
+with its dependency cache installed. In the disposable checkout, put the
+combined file at `proofs/mo-352563.lean` and run
+`tools/check.sh proofs/mo-352563.lean verdict.json`. Check for `accepted`,
+the declaration `OMA.S_mo_352563.main` and polarity `disproof`.
 
 With a local Wolfram installation the independent symbolic checks run with
 `wolframscript -file research/mo352563/verify.wls`.
