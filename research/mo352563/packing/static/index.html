@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Triangle packing · VibeMath</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap mast">
+        <div class="brand"><img src="mark.svg" width="33" height="33" alt="" />VibeMath</div>
+        <nav aria-label="Workspace">
+          <button class="nav active" data-page="workspace">
+            <i data-icon="triangle"></i>Construction
+          </button>
+          <button class="nav" data-page="explorer"><i data-icon="heat"></i>Shape space</button>
+        </nav>
+        <div class="right actions">
+          <button class="plain" id="research">
+            <i data-icon="book"></i><span>Research notes</span>
+          </button>
+          <div class="popup">
+            <button id="export" class="dark" aria-expanded="false">
+              <i data-icon="download"></i>Export<i data-icon="down"></i>
+            </button>
+            <div id="exports" class="menu" hidden>
+              <button data-save="svg">Geometry drawing <small>SVG</small></button>
+              <button data-save="points">Polygon vertices <small>CSV</small></button>
+              <button data-save="report">Solution &amp; evidence <small>JSON</small></button>
+              <button data-save="map">Shape samples <small>CSV</small></button>
+              <button data-save="series">Height experiment <small>JSON</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="workspace">
+        <div class="intro">
+          <div>
+            <div class="kicker">MO–352563 <span></span> Computational geometry</div>
+            <h1>Triangle packing</h1>
+            <p>Maximize the area covered by two congruent convex polygons with disjoint interiors.</p>
+          </div>
+          <div class="actions presets">
+            <div class="selectwrap">
+              <i data-icon="shapes"></i
+              ><select id="preset" aria-label="Triangle preset">
+                <option value="paper">Nandakumar example</option>
+                <option value="iso">Isosceles</option>
+                <option value="right">Right triangle</option>
+                <option value="rotation">Half-angle rotation</option>
+                <option value="tilted">Tilted reflection</option>
+                <option value="thin">Thin triangle</option>
+                <option value="custom" disabled>Custom triangle</option></select
+              ><i data-icon="down"></i>
+            </div>
+            <button id="reset" class="square" title="Reset to example" aria-label="Reset to example">
+              <i data-icon="reset"></i>
+            </button>
+          </div>
+        </div>
+        <div class="layout">
+          <section class="panel drawing">
+            <div class="stats">
+              <div><small>Coverage</small><strong id="coverage">—</strong></div>
+              <div><small>Waste</small><strong id="waste">—</strong></div>
+              <div><small>Piece area</small><strong id="area">—</strong></div>
+              <div class="status">
+                <span id="evidence" class="badge">Initializing</span><small id="elapsed"></small>
+              </div>
+            </div>
+            <div id="plot">
+              <svg
+                id="scene"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-label="Triangle with two congruent polygons and a separating line"
+                role="group"
+              ></svg>
+              <div class="plotTools">
+                <button title="Zoom in" aria-label="Zoom in" id="plus"><i data-icon="plus"></i></button>
+                <button title="Zoom out" aria-label="Zoom out" id="minus">
+                  <i data-icon="minus"></i>
+                </button>
+                <button title="Fit to view" aria-label="Fit to view" id="fit">
+                  <i data-icon="fit"></i>
+                </button>
+              </div>
+              <button class="stretch" id="stretch" hidden>Stretch short axis</button>
+              <span id="cursor"></span>
+            </div>
+            <div id="legend">
+              <button data-layer="p" aria-pressed="true"><b class="swatch blue"></b>Piece 1</button>
+              <button data-layer="q" aria-pressed="true"><b class="swatch green"></b>Piece 2</button>
+              <button data-layer="waste" aria-pressed="true"><b class="swatch amber"></b>Waste</button>
+              <button data-layer="line" aria-pressed="true">
+                <b class="swatch dashed"></b>Separator
+              </button>
+              <button data-layer="grid" aria-pressed="true" class="right" title="Toggle grid">
+                <i data-icon="grid"></i>Grid
+              </button>
+            </div>
+          </section>
+          <aside class="panel controls">
+            <section class="coords">
+              <h2><i data-icon="vertices"></i>Triangle vertices</h2>
+              <div id="inputs"><small></small><small>x</small><small>y</small></div>
+              <div class="hint"><i data-icon="mouse"></i>Drag a vertex or edit its coordinates.</div>
+            </section>
+            <section class="solver">
+              <h2><i data-icon="settings"></i>Solver mode</h2>
+              <div class="segment" id="modes">
+                <button data-mode="fast" class="selected" aria-pressed="true">Fast</button>
+                <button data-mode="interval" aria-pressed="false">Interval</button>
+                <button data-mode="exact" aria-pressed="false">Exact CAD</button>
+              </div>
+              <p id="explain"></p>
+              <div class="options" hidden id="options">
+                <label id="gapField"
+                  >Target gap<select id="gap">
+                    <option>1e-4</option>
+                    <option selected>1e-6</option>
+                    <option>1e-7</option>
+                    <option>1e-8</option>
+                    <option>1e-10</option>
+                    <option>1e-12</option>
+                  </select></label
+                >
+                <label id="budgetField"
+                  >Box budget<input id="budget" type="number" min="24" max="200000" value="5000"
+                /></label>
+                <label id="timeField"
+                  >Time limit (s)<input
+                    id="seconds"
+                    type="number"
+                    min="0.1"
+                    max="3600"
+                    step="any"
+                    value="60"
+                /></label>
+                <label id="literalField" class="check"
+                  ><input id="literal" type="checkbox" />Test all face bounds</label
+                >
+              </div>
+              <button class="primary" id="solve"><i data-icon="play"></i><span>Run solver</span></button>
+              <div id="message" hidden role="status"></div>
+            </section>
+          </aside>
+        </div>
+        <div class="panel" id="outcome" hidden></div>
+        <section class="panel inspection">
+          <div class="sectionbar">
+            <h2><i data-icon="inspect"></i>Inspector</h2>
+            <div class="tabs" id="inspectTabs">
+              <button data-tab="geometry" class="active">Construction</button>
+              <button data-tab="matrix">Mixed area</button>
+              <button data-tab="faces">Seven faces</button>
+              <button data-tab="cells">CAD cells</button>
+              <button data-tab="proof">Certificate</button>
+            </div>
+          </div>
+          <div id="details"></div>
+        </section>
+      </section>
+      <section id="explorer" hidden>
+        <div class="intro">
+          <div>
+            <div class="kicker">MO–352563 <span></span> Experiments</div>
+            <h1>Shape space</h1>
+            <p>Fix the longest side at (0, 0)–(1, 0). Select an apex to compare constructions.</p>
+          </div>
+          <div class="actions presets">
+            <select id="layer" aria-label="Heatmap layer">
+              <option value="best">Best of four constructions</option>
+              <option value="winner">Best named strategy</option>
+              <option value="search">Numerical direction search</option>
+              <option value="gain">Gain over four constructions</option>
+              <option value="reflection">Perpendicular reflection</option>
+              <option value="apexGlide">Glide at the apex</option>
+              <option value="baseGlide">Glide at the right endpoint</option>
+              <option value="rotation">Half-angle rotation</option>
+            </select>
+            <select id="resolution" aria-label="Grid resolution">
+              <option value="40">40 × 70</option>
+              <option value="80" selected>80 × 140</option>
+              <option value="120">120 × 210</option>
+            </select>
+          </div>
+        </div>
+        <div class="maplayout">
+          <section class="panel atlas">
+            <div class="sectionbar">
+              <h2><i data-icon="heat"></i>Coverage map</h2>
+              <div class="actions mapControls">
+                <span id="sampleCount" class="hint"></span>
+                <button id="focusMap" aria-pressed="false">Zoom near t₀</button>
+              </div>
+            </div>
+            <div id="mapShell">
+              <canvas
+                id="map"
+                tabindex="0"
+                aria-label="Apex heatmap. Click a cell or use the arrow keys."
+              ></canvas>
+            </div>
+            <div id="scale"></div>
+            <p id="mapInfo"></p>
+            <button id="locateGain" hidden>Locate largest sampled gain</button>
+          </section>
+          <section class="panel compare">
+            <div class="sectionbar">
+              <h2>Strategy comparison</h2>
+              <span class="badge">Numerical</span>
+            </div>
+            <div id="selection"></div>
+            <svg id="samplePlot" aria-label="Preview of selected construction"></svg>
+            <div id="comparisons"></div>
+            <button id="openSample" class="primary">
+              Open in construction<i data-icon="arrow"></i>
+            </button>
+          </section>
+        </div>
+        <section class="panel experiment">
+          <div class="sectionbar">
+            <h2><i data-icon="curve"></i>Degenerate limit</h2>
+            <span class="hint">K = (18 − 8√2) / 7 ≈ 95.518450%</span>
+          </div>
+          <p>
+            Decrease the height through positive powers of 0.1. The sharp infimum is approached at t₀ = 1
+            − (1 + 2√2) / 7. No nondegenerate triangle attains it.
+          </p>
+          <div class="actions runrow">
+            <select id="seriesX" aria-label="Experiment apex">
+              <option value="limit">Near t₀ ≈ 0.453082</option>
+              <option value="selected">Selected t</option>
+            </select>
+            <select id="seriesMode" aria-label="Experiment solver">
+              <option value="fast">Numerical</option>
+              <option value="interval">Certified interval</option>
+              <option value="exact">Exact CAD</option>
+            </select>
+            <select id="steps" aria-label="Number of heights">
+              <option>3 heights</option>
+              <option selected>5 heights</option>
+              <option>7 heights</option>
+            </select>
+            <label id="sweepLimit" hidden
+              >Time limit (s)
+              <input id="seriesTime" type="number" min="0.1" max="3600" step="any" value="300" />
+            </label>
+            <button class="primary" id="runSeries">Run experiment</button>
+          </div>
+          <div id="experimentResult" aria-live="polite"></div>
+        </section>
+      </section>
+      <footer>
+        <span>VibeMath &nbsp; / &nbsp; MO–352563</span
+        ><a href="/paper.pdf" target="_blank" rel="noopener"
+          >Read the paper <i data-icon="external"></i
+        ></a>
+      </footer>
+    </main>
+    <dialog id="notes">
+      <div class="sectionbar">
+        <h2>Research notes</h2>
+        <button id="close" class="plain" aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+      <article>
+        <h3>Two pieces, one triangle</h3>
+        <p>
+          Both convex polygons must fit, have disjoint interiors and agree up to Euclidean isometry.
+          Reflections are allowed. The line in the drawing lies between the anchored polygons. Its
+          location can differ from the reference line through the third vertex.
+        </p>
+        <h3>What counts as evidence?</h3>
+        <p>
+          <strong>Fast</strong> searches directions numerically. A selected construction is a feasible
+          sample, with no proof of global optimality.
+        </p>
+        <p>
+          <strong>Interval</strong> bounds all twelve charts using rational Bernstein subdivision. The
+          plot shows the feasible lower witness. Inspect the actual gap after a budget stop.
+        </p>
+        <p>
+          <strong>Exact CAD</strong> projects every surviving contact region onto the value axis with a
+          local Wolfram kernel. The upper bound of one suffices in the symmetric case. Failure or timeout
+          supplies no exact result.
+        </p>
+        <p>
+          Lean proves the mathematical construction separately. Its definitions are noncomputable. No
+          particular browser run is a Lean proof.
+        </p>
+        <h3>Coordinate syntax</h3>
+        <p>
+          Enter integers, decimals or fractions. Exact CAD also accepts arithmetic with
+          <code>sqrt(3)/2</code> or <code>root(k,c0,…,cn)</code>, the kth distinct real zero in
+          increasing order with integer coefficients in ascending powers.
+        </p>
+        <div class="actions">
+          <a href="/paper.pdf" target="_blank" rel="noopener">Paper ↗</a
+          ><a href="/mathematics.md" target="_blank" rel="noopener">Solver derivation ↗</a
+          ><a href="/proof.md" target="_blank" rel="noopener">Proof ↗</a
+          ><a href="/verification.md" target="_blank" rel="noopener">Verification ↗</a>
+        </div>
+      </article>
+    </dialog>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>

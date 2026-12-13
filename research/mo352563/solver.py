@@ -90,18 +90,24 @@ def dot3(x, y):
     return x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
 
 
-def simplex_max(m):
-    """Maximum of w' m w on the closed simplex. Singular faces reduce to edges."""
+def face_systems(m):
+    """Yield (support, bordered determinant, weights) for all seven systems.
+
+    None denotes a singular system. Negative weights are left visible to
+    inspectors but must be discarded when taking the maximum.
+    """
     zero, one = Q(0), Q(1)
-    candidates = [(one, zero, zero), (zero, one, zero), (zero, zero, one)]
+    for i in range(3):
+        yield (i,), one, tuple(one if i == j else zero for j in range(3))
     for i, j in combinations(range(3), 2):
         den = m[i][i] + m[j][j] - 2 * m[i][j]
         if den:
             t = (m[j][j] - m[i][j]) / den
-            if 0 < t < 1:
-                w = [zero] * 3
-                w[i], w[j] = t, 1 - t
-                candidates.append(tuple(w))
+            w = [zero] * 3
+            w[i], w[j] = t, 1 - t
+            yield (i, j), den, tuple(w)
+        else:
+            yield (i, j), den, None
     a, b, c = m[0]
     _, e, f = m[1]
     g = m[2][2]
@@ -110,9 +116,15 @@ def simplex_max(m):
     if det:
         x = ((g-c)*w - (g-f)*v) / det
         y = ((g-f)*u - (g-c)*v) / det
-        if min(x, y, 1-x-y) > 0:
-            candidates.append((x, y, 1-x-y))
-    return max((quad(m, weights), weights) for weights in candidates)
+        yield (0, 1, 2), det, (x, y, 1-x-y)
+    else:
+        yield (0, 1, 2), det, None
+
+
+def simplex_max(m):
+    """Maximum of w' m w on the closed simplex. Singular faces reduce to edges."""
+    return max((quad(m, w), w) for _, _, w in face_systems(m)
+               if w is not None and min(w) >= 0)
 
 
 class Chart(NamedTuple):

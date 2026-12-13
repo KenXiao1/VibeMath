@@ -4,3 +4,12 @@
 __pycache__/
 .pytest_cache/
 *.py[cod]
+
+# LaTeX build artifacts
+*.aux
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
